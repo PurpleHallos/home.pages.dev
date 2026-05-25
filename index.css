@@ -461,8 +461,10 @@ main {
     --size: 55% !important;
 }
 
-.steam.in-game .steam-status {
-    color: #2a475e;
+.youtube .content .meta .bold,
+.steam .content .meta .steam-status {
+    font-weight: 700;
+    color: #000;
 }
 
 .steam .content {
@@ -470,12 +472,7 @@ main {
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
-    gap: 8px;
-}
-
-.steam .content .bold,
-.steam .content .opaque {
-    font-size: 0.85em;
+    gap: 12px;
 }
 
 .steam .content .icon {
@@ -829,13 +826,40 @@ aside {
     text-align: left;
 }
 
-/* Blog icon styling */
-.blog-icon {
-    font-size: 1.2em;
+.blog-link-top {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.blog-link-text {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+}
+
+.blog-link-icon {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    border-radius: 10px;
+    background-color: #8b5cf6;
+    width: 40px;
+    height: 40px;
+    color: #fff;
+}
+
+.blog-link-icon svg {
+    width: 70%;
+    height: 70%;
 }
 
 .social-stack,
-.right-rail {
+.right-rail,
+.bottom-links {
     display: contents;
 }
 

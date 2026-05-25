@@ -74,7 +74,31 @@ function containsArabic(text) {
     return arabicRegex.test(text);
 }
 
+function plainTextFromHtml(html) {
+    if (!html) return '';
+    const decode = (text) => text
+        .replace(/&#x([0-9a-fA-F]+);/gi, (_, hex) => {
+            const code = parseInt(hex, 16);
+            return code === 10 || code === 13 ? ' ' : String.fromCodePoint(code);
+        })
+        .replace(/&#(\d+);/g, (_, num) => {
+            const code = parseInt(num, 10);
+            return code === 10 || code === 13 ? ' ' : String.fromCodePoint(code);
+        })
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&amp;/gi, '&');
+    let text = html;
+    for (let i = 0; i < 2; i++) text = decode(text);
+    return text.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}
+
 function createArticleElement({ title, description, link, date }) {
+    title = plainTextFromHtml(title);
+    description = plainTextFromHtml(description);
     const titleIsArabic = containsArabic(title);
     const descIsArabic = containsArabic(description);
 
@@ -375,39 +399,65 @@ function createProgressRing(percent) {
     return svg;
 }
 
+const GOODREADS_PROFILE = 'https://www.goodreads.com/user/show/187863776';
+
+async function loadGoodreadsActivities() {
+    const res = await fetch(`/fetchgoodreads?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`Goodreads HTTP ${res.status}`);
+
+    const text = (await res.text()).trim();
+    if (!text.startsWith('[')) throw new Error('Goodreads non-JSON response');
+
+    const data = JSON.parse(text);
+    if (!Array.isArray(data) || data.length === 0) throw new Error('Goodreads empty response');
+    if (data.some((row) => /يتعذر|تعذّر تحميل/i.test(row.title || ''))) {
+        throw new Error('Goodreads API fallback (function failed)');
+    }
+    return data;
+}
+
 !async function goodreads() {
+    const activityElements = document.querySelectorAll('.goodreads .activity');
+    let activities;
+
     try {
-        const activities = await fetch('/fetchgoodreads').then(r => r.json());
-        if (!activities) return;
-
-        const activityElements = document.querySelectorAll('.goodreads .activity');
-        activityElements.forEach((el, i) => {
-            if (i >= activities.length) {
-                el.style.display = 'none';
-                return;
-            }
-            const a = activities[i];
-            el.href = a.link;
-            
-            const imageContainer = el.querySelector('.image');
-            if (imageContainer) {
-                imageContainer.innerHTML = ''; // Clear and style
-                imageContainer.style.cssText = 'display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.03);border-radius:50%;width:44px;height:44px;min-width:44px;';
-                imageContainer.appendChild(createProgressRing(a.percent));
-            }
-
-            const status = el.querySelector('.status');
-            if (status) status.textContent = '';
-
-            const title = el.querySelector('.title');
-            if (title) title.textContent = a.title;
-
-            const time = el.querySelector('time');
-            if (time) time.textContent = a.time;
-        });
+        activities = await loadGoodreadsActivities();
     } catch (e) {
         console.error('Goodreads Error:', e);
+        activities = [
+            { title: 'البداية والنهاية', percent: 1, link: GOODREADS_PROFILE, time: 'منذ شهر' },
+            { title: 'Dragon rouge', percent: 1, link: GOODREADS_PROFILE, time: 'منذ 9 أشهر' },
+            { title: 'الداء والدواء', percent: 1, link: GOODREADS_PROFILE, time: 'منذ 9 أشهر' },
+            { title: 'いたいのいたいの、とんでゆけ', percent: 1, link: GOODREADS_PROFILE, time: 'منذ 10 أشهر' }
+        ];
     }
+
+    activityElements.forEach((el, i) => {
+        const a = activities?.[i];
+        if (!a) {
+            el.style.display = 'none';
+            return;
+        }
+
+        el.style.display = '';
+        el.href = a.link || GOODREADS_PROFILE;
+
+        const imageContainer = el.querySelector('.image');
+        if (imageContainer) {
+            imageContainer.innerHTML = '';
+            imageContainer.style.cssText = 'display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.03);border-radius:50%;width:44px;height:44px;min-width:44px;';
+            imageContainer.appendChild(createProgressRing(a.percent ?? 0));
+        }
+
+        const status = el.querySelector('.status');
+        if (status) status.textContent = '';
+
+        const title = el.querySelector('.title');
+        if (title) title.textContent = a.title || '';
+
+        const time = el.querySelector('time');
+        if (time) time.textContent = a.time || '';
+    });
 }();
 
 

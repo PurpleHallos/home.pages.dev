@@ -1,0 +1,12 @@
+{
+  "name": "home.pages.dev",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "node server.js",
+    "test": "node --test test/*.test.cjs",
+    "test:goodreads": "node --test test/goodreads.test.cjs"
+  },
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}

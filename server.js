@@ -1,6 +1,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { fetchGoodreadsActivities, getFallbackData } = require('./functions/lib/goodreads.cjs');
 
 const PORT = 3000;
 
@@ -72,10 +73,137 @@ async function fetchYoutubeData() {
     }
 }
 
+function decodeHtmlEntities(text) {
+    return text
+        .replace(/&#x([0-9a-fA-F]+);/gi, (_, hex) => {
+            const code = parseInt(hex, 16);
+            return code === 10 || code === 13 ? ' ' : String.fromCodePoint(code);
+        })
+        .replace(/&#(\d+);/g, (_, num) => {
+            const code = parseInt(num, 10);
+            return code === 10 || code === 13 ? ' ' : String.fromCodePoint(code);
+        })
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&amp;/gi, '&');
+}
+
+function plainTextFromHtml(html) {
+    let text = html;
+    for (let i = 0; i < 2; i++) {
+        text = decodeHtmlEntities(text);
+    }
+    return text
+        .replace(/<[^>]*>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+async function fetchBlogData() {
+    try {
+        console.log('Fetching Blog RSS feed...');
+        const response = await fetch('https://purpleyard.xyz/index.xml', {
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            }
+        });
+        if (!response.ok) throw new Error(`Blog RSS failed: ${response.status}`);
+        const xmlText = await response.text();
+        
+        const articles = [];
+        const itemRegex = /<item>([\s\S]*?)<\/item>/g;
+        let match;
+        let count = 0;
+        
+        while ((match = itemRegex.exec(xmlText)) !== null && count < 6) {
+            const itemContent = match[1];
+            
+            const titleMatch = itemContent.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>|<title>(.*?)<\/title>/);
+            const title = titleMatch ? (titleMatch[1] || titleMatch[2] || '').trim() : '';
+            
+            const linkMatch = itemContent.match(/<link>(.*?)<\/link>/);
+            const link = linkMatch ? linkMatch[1].trim() : '';
+            
+            const descMatch = itemContent.match(/<description><!\[CDATA\[(.*?)\]\]><\/description>|<description>(.*?)<\/description>/);
+            const description = descMatch ? (descMatch[1] || descMatch[2] || '').trim() : '';
+            
+            const dateMatch = itemContent.match(/<pubDate>(.*?)<\/pubDate>/);
+            const pubDate = dateMatch ? dateMatch[1].trim() : '';
+            
+            let date = 'Recent';
+            if (pubDate) {
+                try {
+                    const articleDate = new Date(pubDate);
+                    date = articleDate.toLocaleDateString('en-US', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                    });
+                } catch (e) {}
+            }
+            
+            const cleanTitle = plainTextFromHtml(title);
+            const cleanDescription = plainTextFromHtml(description).substring(0, 100);
+            
+            if (cleanTitle && link) {
+                articles.push({
+                    title: cleanTitle,
+                    link: link,
+                    description: cleanDescription + (cleanDescription.length >= 100 ? '...' : ''),
+                    date: date
+                });
+                count++;
+            }
+        }
+        return articles;
+    } catch (e) {
+        console.error('Blog Fetch Error:', e);
+        return [
+            {
+                title: "Welcome to PurpleYard",
+                link: "https://purpleyard.xyz",
+                description: "My personal blog where I share thoughts, tutorials, and experiences...",
+                date: "Recent"
+            }
+        ];
+    }
+}
+
+async function fetchGoodreadsData() {
+    try {
+        console.log('Fetching Goodreads RSS feeds...');
+        return await fetchGoodreadsActivities(fetch);
+    } catch (error) {
+        console.error('Goodreads Fetch Error:', error);
+        return getFallbackData();
+    }
+}
+
 const server = http.createServer(async (req, res) => {
-    if (req.url === '/fetchyoutube') {
+    if (req.url.startsWith('/fetchyoutube')) {
         const data = await fetchYoutubeData();
         res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify(data));
+        return;
+    }
+
+    if (req.url.startsWith('/fetchblog')) {
+        const data = await fetchBlogData();
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify(data));
+        return;
+    }
+
+    if (req.url.startsWith('/fetchgoodreads')) {
+        const data = await fetchGoodreadsData();
+        res.writeHead(200, {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0'
+        });
         res.end(JSON.stringify(data));
         return;
     }

@@ -17,6 +17,35 @@ export async function onRequestGet({ request, waitUntil }) {
     });
 }
 
+function decodeHtmlEntities(text) {
+    return text
+        .replace(/&#x([0-9a-fA-F]+);/gi, (_, hex) => {
+            const code = parseInt(hex, 16);
+            return code === 10 || code === 13 ? ' ' : String.fromCodePoint(code);
+        })
+        .replace(/&#(\d+);/g, (_, num) => {
+            const code = parseInt(num, 10);
+            return code === 10 || code === 13 ? ' ' : String.fromCodePoint(code);
+        })
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&amp;/gi, '&');
+}
+
+function plainTextFromHtml(html) {
+    let text = html;
+    for (let i = 0; i < 2; i++) {
+        text = decodeHtmlEntities(text);
+    }
+    return text
+        .replace(/<[^>]*>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 async function fetchData() {
     try {
         // Fetch RSS feed from purpleyard.xyz
@@ -65,15 +94,12 @@ async function fetchData() {
                 }
             }
             
-            // Clean description (remove HTML tags and limit length)
-            const cleanDescription = description
-                .replace(/<[^>]*>/g, '')
-                .substring(0, 100)
-                .trim();
+            const cleanTitle = plainTextFromHtml(title);
+            const cleanDescription = plainTextFromHtml(description).substring(0, 100);
             
-            if (title && link) {
+            if (cleanTitle && link) {
                 articles.push({
-                    title: title,
+                    title: cleanTitle,
                     link: link,
                     description: cleanDescription + (cleanDescription.length >= 100 ? '...' : ''),
                     date: date || 'Recent'
