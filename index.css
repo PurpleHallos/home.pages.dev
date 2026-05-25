@@ -840,17 +840,27 @@ aside {
 }
 
 @media (width >= 881px) {
-    .youtube-widget {
+    /* Row 1–2: social link widgets (--rows: 2); row 3+: right rail */
+    .right-rail > .youtube-widget {
         grid-column: 1 / span 4;
+        grid-row: 3 / span 4;
     }
 
-    .steam-widget {
+    .right-rail > .steam-widget {
         grid-column: 5 / span 2;
-        grid-row: span 3;
+        grid-row: 3 / span 3;
     }
 
-    .link-widget.side-rail {
+    .right-rail > .link-widget.side-rail {
         grid-column: 5 / span 2;
+        grid-row: 6 / span 1;
+    }
+}
+
+@media (width < 881px) {
+    .right-rail > .widget {
+        grid-column: auto;
+        grid-row: auto;
     }
 }
 
