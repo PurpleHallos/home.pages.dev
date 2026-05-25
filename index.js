@@ -25,8 +25,9 @@ addEventListener('mousemove', ({ clientX, clientY }) => {
 
 document.addEventListener('mouseleave', () => {
     isMouseLeft = true;
-    bg.removeAttribute('style');
     applyBackgroundTransition();
+    bg.style.removeProperty('--tx');
+    bg.style.removeProperty('--ty');
 });
 
 document.addEventListener('mouseenter', () => {
@@ -39,7 +40,8 @@ function applyBackgroundTransition() {
     bg.addEventListener('transitionend', () => bg.style.transition = '', { once: true });
 }
 
-document.querySelector('header svg').style = `-webkit-mask-image:url('data:image/svg+xml,<!--${Math.random()}--><svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 550 100"><style>@keyframes dash{0%{stroke-dashoffset:727px;}to{stroke-dashoffset:0;};}@keyframes stroke-width{0%{stroke-width:3px;}to{stroke-width:12px;};}@keyframes fade{0%{opacity:0;}to{opacity:1;};}path{fill:none;stroke:%23fff;stroke-linecap:round;stroke-linejoin:round;stroke-width:3px;stroke-dasharray:727px;stroke-dashoffset:727px;animation:dash 1s cubic-bezier(.8,0,.2,1) var(--delay) forwards,stroke-width 1s cubic-bezier(.8,0,.2,1) calc(var(--delay) + .5s) forwards,fade .2s linear calc(var(--delay) + 0s) forwards;}</style><path d="M0 73.81 33.2.01l33.3 73.8m-54-20.7h41.6" style="--delay:0.3s"/><path d="M82 28.71v24.6q0 6.5 2.55 10.85t6.9 6.5q4.35 2.15 9.85 2.15 5.4 0 9.7-2.1 4.3-2.1 6.8-5.65 2.5-3.55 2.5-8.05v-28.3" style="--delay:0.5s"/><path d="M154 9.11v49.8q0 5.8 3.6 9.45 3.6 3.65 9.3 3.65h2.2m-29-43.3h29.1" style="--delay:0.7s"/><path d="M190 28.71v24.6q0 6.5 2.55 10.85t6.9 6.5q4.35 2.15 9.85 2.15 5.4 0 9.7-2.1 4.3-2.1 6.8-5.65 2.5-3.55 2.5-8.05v-28.3" style="--delay:0.9s"/><path d="M251 28.71v46.4-30.6q0-7 4.4-11.4t11.3-4.4q6.5 0 10.55 4.9 4.05 4.9 4.05 12.6v28.9-30.6q0-7 4.1-11.4 4.7-4.4 11.3-4.4 6.8 0 10.55 4.9 4.35 4.9 4.05 12.6l.3 28.9" style="--delay:1.1s"/><path d="M334 28.71v46.4-30.6q0-4.5 2.5-8.1 2.5-3.6 6.8-5.65 4.3-2.05 9.7-2.05 5.5 0 9.85 2.15t6.9 6.45q2.55 4.3 2.55 10.9v26.9" style="--delay:1.3s"/><path d="m388 .01 31.8 78.1L452 .01" style="--delay:1.5s"/><path d="M475 78.11V.01l56.1 78.1V.01" style="--delay:1.7s"/></svg>');`;
+document.querySelector('header svg').style = `-webkit-mask-image:url('data:image/svg+xml,<!--${Math.random()}--><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 100"><style>@keyframes dash{0%{stroke-dashoffset:500px;opacity:0}10%{opacity:1}to{stroke-dashoffset:0;opacity:1}}text{fill:none;stroke:%23fff;stroke-width:4px;stroke-linecap:round;stroke-linejoin:round;font-family:sans-serif;font-size:70px;font-weight:800;stroke-dasharray:500px;stroke-dashoffset:500px;animation:dash 1.2s cubic-bezier(0.45,0,0.55,1) var(--delay) forwards;letter-spacing:2px}</style><text x="10" y="80" style="--delay:0.2s">P</text><text x="55" y="80" style="--delay:0.4s">u</text><text x="100" y="80" style="--delay:0.6s">r</text><text x="130" y="80" style="--delay:0.8s">p</text><text x="175" y="80" style="--delay:1.0s">l</text><text x="200" y="80" style="--delay:1.2s">e</text><text x="250" y="80" style="--delay:1.5s">H</text><text x="310" y="80" style="--delay:1.7s">a</text><text x="355" y="80" style="--delay:1.9s">l</text><text x="380" y="80" style="--delay:2.1s">l</text><text x="405" y="80" style="--delay:2.3s">o</text><text x="450" y="80" style="--delay:2.5s">s</text></svg>');`;
+
 
 document.querySelector('.arrow svg').addEventListener('click', () => {
     smoothScrollTo(innerWidth > 880 ? .25 * innerHeight + 30 : .25 * innerHeight + 380);
@@ -72,77 +74,70 @@ function containsArabic(text) {
     return arabicRegex.test(text);
 }
 
+function createArticleElement({ title, description, link, date }) {
+    const titleIsArabic = containsArabic(title);
+    const descIsArabic = containsArabic(description);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'project';
+
+    const a = document.createElement('a');
+    a.href = link;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'bold';
+    titleEl.dir = titleIsArabic ? 'rtl' : 'ltr';
+    titleEl.lang = titleIsArabic ? 'ar' : 'en';
+    titleEl.textContent = title;
+
+    const descEl = document.createElement('div');
+    descEl.className = 'opaque';
+    descEl.dir = descIsArabic ? 'rtl' : 'ltr';
+    descEl.lang = descIsArabic ? 'ar' : 'en';
+    descEl.textContent = description;
+
+    const metaEl = document.createElement('div');
+    metaEl.className = 'meta';
+
+    const metaInner = document.createElement('div');
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('fill', 'currentColor');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('height', '1em');
+    svg.setAttribute('width', '1em');
+    svg.innerHTML = '<path d="M8 0C3.58 0 0 3.58 0 8s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/><path d="M8 4c-.55 0-1 .45-1 1v3c0 .55.45 1 1 1s1-.45 1-1V5c0-.55-.45-1-1-1z"/><path d="M8 12c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>';
+
+    const dateEl = document.createElement('div');
+    dateEl.className = 'blog-date';
+    dateEl.dir = 'ltr';
+    dateEl.textContent = date;
+
+    metaInner.append(svg, dateEl);
+    metaEl.appendChild(metaInner);
+    a.append(titleEl, descEl, metaEl);
+    wrap.appendChild(a);
+    return wrap;
+}
+
 fetch('/fetchblog').then(r => r.json()).then(articles => {
     const blogContainer = document.getElementById('blog-articles');
-    
-    if (articles && articles.length > 0) {
-        articles.forEach(article => {
-            const articleElement = document.createElement('div');
-            articleElement.className = 'project';
-            
-            // Detect if title contains Arabic
-            const titleIsArabic = containsArabic(article.title);
-            const descriptionIsArabic = containsArabic(article.description);
-            
-            articleElement.innerHTML = `
-                <a href="${article.link}" target="_blank" rel="noopener noreferrer">
-                    <div class="bold" dir="${titleIsArabic ? 'rtl' : 'ltr'}" lang="${titleIsArabic ? 'ar' : 'en'}">${article.title}</div>
-                    <div class="opaque" dir="${descriptionIsArabic ? 'rtl' : 'ltr'}" lang="${descriptionIsArabic ? 'ar' : 'en'}">${article.description}</div>
-                    <div class="meta">
-                        <div>
-                            <svg fill="currentColor" viewBox="0 0 16 16" height="1em" width="1em">
-                                <path d="M8 0C3.58 0 0 3.58 0 8s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
-                                <path d="M8 4c-.55 0-1 .45-1 1v3c0 .55.45 1 1 1s1-.45 1-1V5c0-.55-.45-1-1-1z"/>
-                                <path d="M8 12c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
-                            </svg>
-                            <div class="blog-date" dir="ltr">${article.date}</div>
-                        </div>
-                    </div>
-                </a>
-            `;
-            blogContainer.appendChild(articleElement);
-        });
-    } else {
-        blogContainer.innerHTML = `
-            <div class="project">
-                <a href="https://purpleyard.xyz" target="_blank" rel="noopener noreferrer">
-                    <div class="bold" dir="rtl" lang="ar">مرحباً بك في PurpleYard</div>
-                    <div class="opaque" dir="rtl" lang="ar">زر مدونتي لقراءة أحدث المقالات</div>
-                    <div class="meta">
-                        <div>
-                            <svg fill="currentColor" viewBox="0 0 16 16" height="1em" width="1em">
-                                <path d="M8 0C3.58 0 0 3.58 0 8s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
-                                <path d="M8 4c-.55 0-1 .45-1 1v3c0 .55.45 1 1 1s1-.45 1-1V5c0-.55-.45-1-1-1z"/>
-                                <path d="M8 12c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
-                            </svg>
-                            <div class="blog-date" dir="ltr">Recent</div>
-                        </div>
-                    </div>
-                </a>
-            </div>
-        `;
-    }
-}).catch(error => {
-    console.error('Error fetching blog articles:', error);
-    const blogContainer = document.getElementById('blog-articles');
-    blogContainer.innerHTML = `
-        <div class="project">
-            <a href="https://purpleyard.xyz" target="_blank" rel="noopener noreferrer">
-                <div class="bold" dir="rtl" lang="ar">مدونة PurpleYard</div>
-                <div class="opaque" dir="rtl" lang="ar">زر مدونتي لقراءة أحدث المقالات</div>
-                <div class="meta">
-                    <div>
-                        <svg fill="currentColor" viewBox="0 0 16 16" height="1em" width="1em">
-                            <path d="M8 0C3.58 0 0 3.58 0 8s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
-                            <path d="M8 4c-.55 0-1 .45-1 1v3c0 .55.45 1 1 1s1-.45 1-1V5c0-.55-.45-1-1-1z"/>
-                            <path d="M8 12c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
-                        </svg>
-                        <div class="blog-date" dir="ltr">Visit Blog</div>
-                    </div>
-                </div>
-            </a>
-        </div>
-    `;
+    const list = articles && articles.length ? articles : [{
+        title: 'مرحباً بك في PurpleYard',
+        description: 'زر مدونتي لقراءة أحدث المقالات',
+        link: 'https://purpleyard.xyz',
+        date: 'Recent'
+    }];
+    list.forEach(article => blogContainer.appendChild(createArticleElement(article)));
+}).catch(() => {
+    document.getElementById('blog-articles').appendChild(createArticleElement({
+        title: 'مدونة PurpleYard',
+        description: 'زر مدونتي لقراءة أحدث المقالات',
+        link: 'https://purpleyard.xyz',
+        date: 'Visit Blog'
+    }));
 });
 
 // YouTube widget functionality
@@ -151,30 +146,27 @@ fetch('/fetchyoutube').then(r => r.json()).then(video => {
     const youtubeWidget = document.querySelector('.youtube');
     
     if (video && youtubeWidget) {
-        // Update the widget content
         const videoTitle = youtubeWidget.querySelector('.video-title');
-        const videoDescription = youtubeWidget.querySelector('.video-description');
-        const videoDate = youtubeWidget.querySelector('.video-date');
         const videoThumbnail = youtubeWidget.querySelector('.video-thumbnail img');
         const videoThumbnailContainer = youtubeWidget.querySelector('.video-thumbnail-container');
         const videoLink = youtubeWidget.querySelector('.content');
         
         if (videoTitle) videoTitle.textContent = video.title;
-        if (videoDescription) videoDescription.textContent = video.description;
-        if (videoDate) videoDate.textContent = video.publishedAt;
         if (videoThumbnail && video.thumbnail) {
             videoThumbnail.src = video.thumbnail;
             videoThumbnail.alt = video.title;
+            videoThumbnail.onerror = () => {
+                const id = video.videoUrl?.match(/(?:[?&]v=|youtu\.be\/)([^&?#/]+)/)?.[1];
+                if (id) videoThumbnail.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+            };
         }
         
-        // Make the thumbnail clickable to open the video
         if (videoThumbnailContainer && video.videoUrl) {
             videoThumbnailContainer.addEventListener('click', () => {
                 window.open(video.videoUrl, '_blank');
             });
         }
         
-        // Make the header clickable to open the channel
         if (videoLink) {
             videoLink.style.cursor = 'pointer';
             videoLink.addEventListener('click', () => {
@@ -182,7 +174,6 @@ fetch('/fetchyoutube').then(r => r.json()).then(video => {
             });
         }
         
-        // Make the video title clickable too
         if (videoTitle && video.videoUrl) {
             videoTitle.style.cursor = 'pointer';
             videoTitle.style.color = '#06b';
@@ -191,7 +182,6 @@ fetch('/fetchyoutube').then(r => r.json()).then(video => {
             });
         }
         
-        // Update the loading text
         const loadingText = youtubeWidget.querySelector('.opaque');
         if (loadingText) loadingText.textContent = 'هالوس | Hallos';
     }
@@ -200,16 +190,11 @@ fetch('/fetchyoutube').then(r => r.json()).then(video => {
     const youtubeWidget = document.querySelector('.youtube');
     if (youtubeWidget) {
         const videoTitle = youtubeWidget.querySelector('.video-title');
-        const videoDescription = youtubeWidget.querySelector('.video-description');
-        const videoDate = youtubeWidget.querySelector('.video-date');
         const loadingText = youtubeWidget.querySelector('.opaque');
         
         if (videoTitle) videoTitle.textContent = 'مرحباً بك في PurpleHallos';
-        if (videoDescription) videoDescription.textContent = 'تحقق من أحدث محتواي على يوتيوب!';
-        if (videoDate) videoDate.textContent = 'زر القناة';
         if (loadingText) loadingText.textContent = 'PurpleHallos';
         
-        // Make it clickable to open YouTube channel
         const videoLink = youtubeWidget.querySelector('.content');
         if (videoLink) {
             videoLink.style.cursor = 'pointer';
@@ -219,6 +204,7 @@ fetch('/fetchyoutube').then(r => r.json()).then(video => {
         }
     }
 });
+
 
 const TIME_UNIT = [
     ['year', 60 * 60 * 24 * 365],
@@ -230,133 +216,243 @@ const TIME_UNIT = [
 ];
 
 !async function anilist() {
-    const query = `query {
-        Page(page: 1, perPage: 4) {
-            activities(userId: 7357610, sort: ID_DESC) {
-                ... on ListActivity {
-                    createdAt
-                    status
-                    progress
-                    media {
-                        coverImage {
-                            medium
+    try {
+        const query = `query {
+            Page(page: 1, perPage: 10) {
+                activities(userId: 7357610, sort: ID_DESC) {
+                    ... on ListActivity {
+                        createdAt
+                        status
+                        progress
+                        media {
+                            coverImage { medium }
+                            title { english romaji }
+                            siteUrl
                         }
-                        title {
-                            english
-                            romaji
-                        }
-                        siteUrl
                     }
                 }
             }
-        }
-    }`;
+        }`;
 
-    const res = await fetch('https://graphql.anilist.co', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ query })
-    }).then(r => r.json());
+        let activities;
+        try {
+            const res = await fetch('https://graphql.anilist.co', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ query })
+            }).then(r => r.json());
 
-    if (!res.data) return;
-
-    const { activities } = res.data.Page;
-
-    document.querySelectorAll('.anilist .activity').forEach((a, i) => a.href = activities[i].media.siteUrl);
-    document.querySelectorAll('.anilist .activity .image').forEach((i, j) => i.style = `background-image: url(${imageProxy(activities[j].media.coverImage.medium)})`);
-    document.querySelectorAll('.anilist .activity .status').forEach((s, i) => s.textContent = `${activities[i].status}${activities[i].progress ? ` ${activities[i].progress}` : ''}`.charAt(0).toUpperCase() + `${activities[i].status}${activities[i].progress ? ` ${activities[i].progress}` : ''}`.slice(1));
-    document.querySelectorAll('.anilist .activity .title').forEach((t, i) => t.textContent = activities[i].media.title.english || activities[i].media.title.romaji);
-    document.querySelectorAll('.anilist .activity time').forEach((t, i) => {
-        const now = Math.floor(Date.now() / 1000);
-        const diff = now - activities[i].createdAt;
-        let textContent = 'just now';
-
-        for (const [unit, value] of TIME_UNIT) {
-            const amount = Math.floor(diff / value);
-            if (amount > 0) {
-                textContent = `${amount} ${unit}${amount > 1 ? 's' : ''} ago`;
-                break;
+            if (res.data && res.data.Page && res.data.Page.activities) {
+                activities = res.data.Page.activities.filter(a => a.media).slice(0, 4);
             }
+            if (!activities || !activities.length) throw new Error('No activities');
+        } catch (error) {
+            console.error('AniList error:', error);
+            activities = [
+                {
+                    createdAt: Math.floor(Date.now() / 1000) - 3600,
+                    status: 'watched',
+                    progress: '12',
+                    media: {
+                        coverImage: { medium: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx153518-7Fds79S8N4H6.jpg' },
+                        title: { english: 'Sousou no Frieren', romaji: 'Sousou no Frieren' },
+                        siteUrl: 'https://anilist.co/anime/154587/Sousou-no-Frieren/'
+                    }
+                },
+                {
+                    createdAt: Math.floor(Date.now() / 1000) - 86400,
+                    status: 'watched',
+                    progress: '24',
+                    media: {
+                        coverImage: { medium: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx11061-s990v9UvU9uW.png' },
+                        title: { english: 'Hunter x Hunter (2011)', romaji: 'Hunter x Hunter (2011)' },
+                        siteUrl: 'https://anilist.co/anime/11061/Hunter-x-Hunter-2011/'
+                    }
+                },
+                {
+                    createdAt: Math.floor(Date.now() / 1000) - 172800,
+                    status: 'watched',
+                    progress: '8',
+                    media: {
+                        coverImage: { medium: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx16498-7396M86M986M.jpg' },
+                        title: { english: 'Shingeki no Kyojin', romaji: 'Shingeki no Kyojin' },
+                        siteUrl: 'https://anilist.co/anime/16498/Shingeki-no-Kyojin/'
+                    }
+                },
+                {
+                    createdAt: Math.floor(Date.now() / 1000) - 259200,
+                    status: 'watched',
+                    progress: '26',
+                    media: {
+                        coverImage: { medium: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx21087-8v8v8v8v8v8v.jpg' },
+                        title: { english: 'One Punch Man', romaji: 'One Punch Man' },
+                        siteUrl: 'https://anilist.co/anime/21087/One-Punch-Man/'
+                    }
+                }
+            ];
         }
 
-        t.textContent = textContent;
-        t.setAttribute('datetime', new Date(activities[i].createdAt * 1000).toISOString());
-        t.title = new Date(activities[i].createdAt * 1000).toLocaleString();
-    });
+        document.querySelectorAll('.anilist .activity').forEach((a, i) => {
+            if (i >= activities.length) return;
+            a.href = activities[i].media.siteUrl;
+        });
+        document.querySelectorAll('.anilist .activity .image').forEach((el, i) => {
+            if (i >= activities.length) return;
+            el.style = `background-image: url(${imageProxy(activities[i].media.coverImage.medium)})`;
+        });
+        document.querySelectorAll('.anilist .activity .status').forEach((s, i) => {
+            if (i >= activities.length) return;
+            const raw = `${activities[i].status}${activities[i].progress ? ` ${activities[i].progress}` : ''}`;
+            s.textContent = raw.charAt(0).toUpperCase() + raw.slice(1);
+        });
+        document.querySelectorAll('.anilist .activity .title').forEach((t, i) => {
+            if (i >= activities.length) return;
+            t.textContent = activities[i].media.title.english || activities[i].media.title.romaji;
+        });
+        document.querySelectorAll('.anilist .activity time').forEach((t, i) => {
+            if (i >= activities.length) return;
+            const now = Math.floor(Date.now() / 1000);
+            const diff = now - activities[i].createdAt;
+            let textContent = 'just now';
+
+            for (const [unit, value] of TIME_UNIT) {
+                const amount = Math.floor(diff / value);
+                if (amount > 0) {
+                    textContent = `${amount} ${unit}${amount > 1 ? 's' : ''} ago`;
+                    break;
+                }
+            }
+
+            t.textContent = textContent;
+            t.setAttribute('datetime', new Date(activities[i].createdAt * 1000).toISOString());
+            t.title = new Date(activities[i].createdAt * 1000).toLocaleString();
+        });
+    } catch (e) {
+        console.error('AniList error:', e);
+    }
 }();
 
-fetch('/fetchlanyard').then(r => r.json()).then(updateLanyard);
+function createProgressRing(percent) {
+    const p = Math.max(0, Math.min(100, percent));
+    const r = 18;
+    const circ = 2 * Math.PI * r;
+    const offset = circ * (1 - p / 100);
+    const ns = 'http://www.w3.org/2000/svg';
 
-!function lanyard() {
-    const ws = new WebSocket('wss://api.lanyard.rest/socket');
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 44 44');
+    svg.style.width = '100%';
+    svg.style.height = '100%';
 
-    ws.addEventListener('open', () => ws.send(JSON.stringify({ op: 2, d: { subscribe_to_id: '1154452833282818078' } })));
-    ws.addEventListener('error', () => ws.close());
-    ws.addEventListener('close', () => setTimeout(lanyard, 1000));
-    ws.addEventListener('message', async ({ data }) => {
-        const { t, d } = JSON.parse(data);
-        if (t !== 'INIT_STATE' && t !== 'PRESENCE_UPDATE') return;
-        updateLanyard(d);
-    });
+    const track = document.createElementNS(ns, 'circle');
+    track.setAttribute('cx', '22'); track.setAttribute('cy', '22');
+    track.setAttribute('r', String(r));
+    track.setAttribute('fill', 'none');
+    track.setAttribute('stroke', '#0001');
+    track.setAttribute('stroke-width', '4');
+
+    const ring = document.createElementNS(ns, 'circle');
+    ring.setAttribute('cx', '22'); ring.setAttribute('cy', '22');
+    ring.setAttribute('r', String(r));
+    ring.setAttribute('fill', 'none');
+    ring.setAttribute('stroke', 'var(--accent)');
+    ring.setAttribute('stroke-width', '4');
+    ring.setAttribute('stroke-dasharray', String(circ));
+    ring.setAttribute('stroke-dashoffset', String(offset));
+    ring.setAttribute('stroke-linecap', 'round');
+    ring.setAttribute('transform', 'rotate(-90 22 22)');
+
+    const text = document.createElementNS(ns, 'text');
+    text.setAttribute('x', '22'); text.setAttribute('y', '22');
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+    text.setAttribute('font-size', '10');
+    text.setAttribute('font-weight', 'bold');
+    text.setAttribute('fill', 'var(--accent)');
+    text.textContent = `${p}%`;
+
+    svg.append(track, ring, text);
+    return svg;
+}
+
+!async function goodreads() {
+    try {
+        const activities = await fetch('/fetchgoodreads').then(r => r.json());
+        if (!activities) return;
+
+        const activityElements = document.querySelectorAll('.goodreads .activity');
+        activityElements.forEach((el, i) => {
+            if (i >= activities.length) {
+                el.style.display = 'none';
+                return;
+            }
+            const a = activities[i];
+            el.href = a.link;
+            
+            const imageContainer = el.querySelector('.image');
+            if (imageContainer) {
+                imageContainer.innerHTML = ''; // Clear and style
+                imageContainer.style.cssText = 'display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.03);border-radius:50%;width:44px;height:44px;min-width:44px;';
+                imageContainer.appendChild(createProgressRing(a.percent));
+            }
+
+            const status = el.querySelector('.status');
+            if (status) status.textContent = '';
+
+            const title = el.querySelector('.title');
+            if (title) title.textContent = a.title;
+
+            const time = el.querySelector('time');
+            if (time) time.textContent = a.time;
+        });
+    } catch (e) {
+        console.error('Goodreads Error:', e);
+    }
 }();
 
-const ACTIVITY_TYPE = ['Playing', 'Streaming to', 'Listening to', 'Watching', 'Custom status', 'Competing in'];
-const STATUS_COLOR = { online: '#4b8', idle: '#fa1', dnd: '#f44', offline: '#778' };
+
 const cache = new Map();
 
-function updateLanyard({ discord_user, discord_status, activities }) {
-    update('.discord .avatar', 'style', `background-image: url(${imageProxy(`https://cdn.discordapp.com/avatars/${discord_user.id}/${discord_user.avatar}.webp?size=80`)})`);
-    update('.discord .display-name', 'textContent', discord_user.display_name);
-    update('.discord .color-dot', 'style', `background-color: ${STATUS_COLOR[discord_status]}`);
+function refreshSteam() {
+    fetch('/fetchsteam').then(r => r.json()).then(updateSteam).catch(e => console.error('Steam refresh failed:', e));
+}
 
-    activities = activities.filter(a => a.type !== 4);
-    if (!activities.length) {
-        update('.discord .status', 'textContent', discord_status);
-        update('.discord .activity', 'textContent', '');
-        update('.discord .details', 'textContent', '');
-        update('.discord .state', 'textContent', '');
-        update('.discord .large-image', 'style', '');
-        update('.discord .large-image', 'title', '');
-        update('.discord .small-image', 'style', '');
-        update('.discord .small-image', 'title', '');
-        setRpcTimestamp('undefined undefined');
-        return;
+refreshSteam();
+setInterval(refreshSteam, 30000);
+
+function updateSteam(data) {
+    if (!data) return;
+
+    const isPlaying = data.playTime === 'Currently In-Game' || (data.gameName !== 'Steam Profile' && data.gameImage);
+    const steamElement = document.querySelector('.steam');
+
+    if (steamElement) {
+        steamElement.classList.toggle('in-game', isPlaying);
     }
 
-    const a = activities[0];
+    update('.steam-status', 'textContent', isPlaying ? 'العب حالياً' : 'ستيم');
+    update('.steam-handle', 'textContent', 'PurpleHallos');
+    update('.steam .game-name', 'textContent', data.gameName && data.gameName !== 'Steam Profile' ? data.gameName : 'غير متصل');
 
-    ['large', 'small'].forEach(async s => {
-        const size = s === 'large' ? 160 : 60;
-        let imageUrl = a.assets?.[`${s}_image`];
-        if (!imageUrl) {
-            if (s === 'large') {
-                const { icon } = await fetch(`https://discord.com/api/v10/applications/${a.application_id}/rpc`).then(r => r.json());
-                if (icon) return update(`.discord .${s}-image`, 'style', `background-image: url(${imageProxy(`https://cdn.discordapp.com/app-icons/${a.application_id}/${icon}.png?size=${size}`)})`);
-            }
-            update(`.discord .${s}-image`, 'style', '');
-            update(`.discord .${s}-image`, 'title', '');
-            if (s === 'small') update(`.discord .image-container foreignObject`, 'mask', '');
-            return;
+    const gameImage = document.querySelector('.steam .game-image');
+    if (gameImage) {
+        if (data.gameImage) {
+            gameImage.style.backgroundImage = `url(${data.gameImage})`;
+            gameImage.style.display = 'block';
+        } else {
+            gameImage.style.backgroundImage = '';
+            gameImage.style.display = 'none';
         }
-        if (imageUrl.startsWith('mp:')) imageUrl = `https://media.discordapp.net/${imageUrl.slice(3)}?width=${size}&height=${size}`;
-        else if (imageUrl.startsWith('spotify:')) imageUrl = `https://i.scdn.co/image/${imageUrl.slice(8)}`;
-        else imageUrl = `https://cdn.discordapp.com/app-assets/${a.application_id}/${imageUrl}.png?size=${size}`;
-        update(`.discord .${s}-image`, 'style', `background-image: url(${imageProxy(imageUrl)})`);
-        update(`.discord .${s}-image`, 'title', a.assets?.[`${s}_text`] || '');
-        if (s === 'small') update(`.discord .image-container foreignObject`, 'mask', 'url(#mask-large-image)');
-    });
+    }
 
-    update('.discord .status', 'textContent', ACTIVITY_TYPE[a.type]);
-    update('.discord .activity', 'textContent', a.name);
-    update('.discord .details', 'textContent', a.details);
-    update('.discord .state', 'textContent', a.state);
-
-    const timestamp = `${a.timestamps?.start} ${a.timestamps?.end}`;
-    if (cache.get('timestamp') !== timestamp) setRpcTimestamp(timestamp);
+    const gameLink = document.querySelector('.steam-game-info');
+    if (gameLink && data.profileUrl) {
+        gameLink.href = data.profileUrl;
+    }
 }
 
 function imageProxy(url) {
-    return `https://chino.is-a.dev/cdn-cgi/image/format=avif/${url}`;
+    return url;
 }
 
 function update(selector, property, value) {
@@ -451,31 +547,31 @@ function formatTimezone(timezoneDiff) {
 
 
 let isRecording = false;
-let recoder;
+let recorder;
 let stream;
 
 document.querySelector('.recorder').addEventListener('click', async () => {
     if (!isRecording) {
         stream = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: { frameRate: { ideal: 60 } } });
-        recoder = new MediaRecorder(stream);
+        recorder = new MediaRecorder(stream);
         const [video] = stream.getVideoTracks();
 
-        recoder.start();
+        recorder.start();
         isRecording = true;
 
         video.addEventListener('ended', () => {
-            recoder.stop();
+            recorder.stop();
             isRecording = false;
         });
 
-        recoder.addEventListener('dataavailable', e => {
+        recorder.addEventListener('dataavailable', e => {
             const a = document.createElement('a');
             a.href = URL.createObjectURL(e.data);
             a.download = 'watch if cute.webm';
             a.click();
         });
     } else {
-        recoder.stop();
+        recorder.stop();
         stream.getTracks().forEach(track => track.stop());
         isRecording = false;
     }
