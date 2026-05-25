@@ -835,29 +835,32 @@ aside {
     font-size: 1.2em;
 }
 
+.social-stack,
 .right-rail {
     display: contents;
 }
 
 @media (width >= 881px) {
-    /* Row 1–2: social link widgets (--rows: 2); row 3+: right rail */
+    /* Row 1–2: social icons; cols 5–8 = Instagram + YouTube link */
+    .social-stack > .steam-widget {
+        grid-column: 5 / span 4;
+        grid-row: 3 / span 3;
+    }
+
+    .social-stack > .link-widget.side-rail {
+        grid-column: 5 / span 4;
+        grid-row: 6 / span 1;
+    }
+
+    /* cols 1–4 = GitHub + Discord; big YouTube video */
     .right-rail > .youtube-widget {
         grid-column: 1 / span 4;
         grid-row: 3 / span 4;
     }
-
-    .right-rail > .steam-widget {
-        grid-column: 5 / span 2;
-        grid-row: 3 / span 3;
-    }
-
-    .right-rail > .link-widget.side-rail {
-        grid-column: 5 / span 2;
-        grid-row: 6 / span 1;
-    }
 }
 
 @media (width < 881px) {
+    .social-stack > .widget,
     .right-rail > .widget {
         grid-column: auto;
         grid-row: auto;
