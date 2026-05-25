@@ -57,103 +57,95 @@ export default {
     }
 };
 
+function stripHtml(text) {
+    return text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 function parseSteamProfile(html) {
     try {
         console.log('Parsing Steam profile HTML...');
         
-        // Extract game information from the profile
         let gameName = 'Steam Profile';
         let gameImage = '';
         let playTime = 'Check out my Steam profile';
         let lastPlayed = 'Recent';
         let profileUrl = 'https://steamcommunity.com/id/realpurplehallos/';
         
-        // Try to find recent game information
-        // Look for game name in various patterns
-        const gameNamePatterns = [
-            /<div[^>]*class="[^"]*recent_game[^"]*"[^>]*>[\s\S]*?<div[^>]*class="[^"]*game_name[^"]*"[^>]*>([^<]+)<\/div>/i,
-            /<div[^>]*class="[^"]*game_name[^"]*"[^>]*>([^<]+)<\/div>/i,
-            /<span[^>]*class="[^"]*game_name[^"]*"[^>]*>([^<]+)<\/span>/i,
-            /<a[^>]*href="[^"]*app\/\d+[^"]*"[^>]*>([^<]+)<\/a>/i
-        ];
+        // 1. Check if CURRENTLY IN-GAME (Priority)
+        const inGameRegex = /<div class="profile_in_game persona in-game">[\s\S]*?<div class="profile_in_game_name">([\s\S]*?)<\/div>/i;
+        const inGameMatch = html.match(inGameRegex);
         
-        for (const pattern of gameNamePatterns) {
-            const match = html.match(pattern);
-            if (match && match[1]) {
-                gameName = match[1].trim();
-                console.log('Found game name:', gameName);
-                break;
+        if (inGameMatch) {
+            gameName = stripHtml(inGameMatch[1]);
+            playTime = 'Currently In-Game';
+            lastPlayed = 'Playing right now';
+            
+            // Try to find the AppID to get a high-quality header image
+            const appIdMatch = html.match(/\/app\/(\d+)/i) || html.match(/appid=(\d+)/i);
+            if (appIdMatch) {
+                gameImage = `https://cdn.akamai.steamstatic.com/steam/apps/${appIdMatch[1]}/header.jpg`;
+            } else {
+                // Try to find the logo for the currently playing game
+                const logoRegex = /<div class="profile_in_game_logo">[\s\S]*?<img src="([^"]+)"/i;
+                const logoMatch = html.match(logoRegex);
+                if (logoMatch) {
+                    gameImage = logoMatch[1];
+                }
+            }
+            
+            console.log('Found active game:', gameName);
+        } else {
+            // 2. Fallback to RECENTLY PLAYED
+            const recentGameRegex = /<div class="recent_game">[\s\S]*?<div class="game_name">([\s\S]*?)<\/div>[\s\S]*?<div class="playtime">([\s\S]*?)<\/div>/i;
+            const recentMatch = html.match(recentGameRegex);
+            
+            if (recentMatch) {
+                gameName = stripHtml(recentMatch[1]);
+                playTime = recentMatch[2].trim();
+                lastPlayed = 'Recently Played';
+                
+                // Try to find the AppID for recent game image
+                const appIdMatch = html.match(/\/app\/(\d+)/i) || html.match(/appid=(\d+)/i);
+                if (appIdMatch) {
+                    gameImage = `https://cdn.akamai.steamstatic.com/steam/apps/${appIdMatch[1]}/header.jpg`;
+                } else {
+                    const recentImageRegex = /<div class="recent_game_image">[\s\S]*?<img src="([^"]+)"/i;
+                    const recentImageMatch = html.match(recentImageRegex);
+                    if (recentImageMatch) {
+                        gameImage = recentImageMatch[1];
+                    }
+                }
+                console.log('Found recent game:', gameName);
             }
         }
         
-        // Try to find game image
-        const imagePatterns = [
-            /<img[^>]*src="([^"]*steamcdn-a\.akamaihd\.net[^"]*)"[^>]*>/i,
-            /<img[^>]*src="([^"]*steamstatic[^"]*)"[^>]*>/i,
-            /<img[^>]*src="([^"]*\.jpg[^"]*)"[^>]*class="[^"]*game_icon[^"]*"/i,
-            /<img[^>]*class="[^"]*game_icon[^"]*"[^>]*src="([^"]*)"[^>]*>/i
-        ];
-        
-        for (const pattern of imagePatterns) {
-            const match = html.match(pattern);
-            if (match && match[1]) {
-                gameImage = match[1].trim();
-                console.log('Found game image:', gameImage);
-                break;
-            }
-        }
-        
-        // Try to find play time information
-        const playTimePatterns = [
-            /<div[^>]*class="[^"]*playtime[^"]*"[^>]*>([^<]+)<\/div>/i,
-            /<span[^>]*class="[^"]*playtime[^"]*"[^>]*>([^<]+)<\/span>/i,
-            /(\d+\.?\d*\s*hours?)/i
-        ];
-        
-        for (const pattern of playTimePatterns) {
-            const match = html.match(pattern);
-            if (match && match[1]) {
-                playTime = match[1].trim();
-                console.log('Found play time:', playTime);
-                break;
-            }
-        }
-        
-        // Try to find last played information
-        const lastPlayedPatterns = [
-            /<div[^>]*class="[^"]*last_played[^"]*"[^>]*>([^<]+)<\/div>/i,
-            /<span[^>]*class="[^"]*last_played[^"]*"[^>]*>([^<]+)<\/span>/i,
-            /(last played|played|hours ago|days ago)/i
-        ];
-        
-        for (const pattern of lastPlayedPatterns) {
-            const match = html.match(pattern);
-            if (match && match[1]) {
-                lastPlayed = match[1].trim();
-                console.log('Found last played:', lastPlayed);
-                break;
-            }
-        }
-        
-        // If no specific game found, use profile information
+        // If still no game name, use profile title
         if (gameName === 'Steam Profile') {
-            // Try to extract profile name
-            const profileNameMatch = html.match(/<title>([^<]+)<\/title>/);
-            if (profileNameMatch) {
-                gameName = profileNameMatch[1].replace('Steam Community :: ', '').trim();
+            const titleMatch = html.match(/<title>Steam Community :: (.*?)<\/title>/i);
+            if (titleMatch) {
+                gameName = titleMatch[1].trim();
             }
         }
         
-        const gameData = {
-            gameName: gameName,
-            gameImage: gameImage,
-            playTime: playTime,
-            lastPlayed: lastPlayed,
-            profileUrl: profileUrl
+        return {
+            gameName,
+            gameImage,
+            playTime,
+            lastPlayed,
+            profileUrl
         };
         
-        console.log('Final game data:', gameData);
-        return gameData;
+    } catch (error) {
+        console.error('Error parsing Steam profile:', error);
+        return {
+            gameName: "Steam Profile",
+            gameImage: "",
+            playTime: "Check out my Steam profile",
+            lastPlayed: "Recent",
+            profileUrl: "https://steamcommunity.com/id/realpurplehallos/"
+        };
+    }
+}
         
     } catch (error) {
         console.error('Error parsing Steam profile:', error);
