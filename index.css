@@ -504,8 +504,7 @@ main {
     flex: 1;
     width: 100%;
     min-height: 0;
-    max-height: 72px;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 460 / 215;
     border-radius: 6px;
     overflow: hidden;
     background: #1b2838;

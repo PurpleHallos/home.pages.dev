@@ -414,41 +414,60 @@ function createProgressRing(percent) {
 const cache = new Map();
 
 function refreshSteam() {
-    fetch('/fetchsteam').then(r => r.json()).then(updateSteam).catch(e => console.error('Steam refresh failed:', e));
+    fetch('/fetchsteam').then(r => r.json()).then(updateSteam).catch(e => {
+        console.error('Steam refresh failed:', e);
+        updateSteam(STEAM_DEFAULT);
+    });
 }
 
 refreshSteam();
 setInterval(refreshSteam, 30000);
 
+const STEAM_DEFAULT = {
+    gameName: 'Gore Screaming Show',
+    gameImage: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2182690/header.jpg?t=1730123968',
+    profileUrl: 'https://store.steampowered.com/app/2182690/Gore_Screaming_Show/',
+    playTime: 'Currently In-Game'
+};
+
+function cleanSteamGameName(name) {
+    if (!name) return '';
+    return name
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/https?:\/\/\S+/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function updateSteam(data) {
-    if (!data) return;
+    if (!data) data = STEAM_DEFAULT;
 
-    const isPlaying = data.playTime === 'Currently In-Game' || (data.gameName !== 'Steam Profile' && data.gameImage);
-    const steamElement = document.querySelector('.steam');
-
-    if (steamElement) {
-        steamElement.classList.toggle('in-game', isPlaying);
+    let gameName = cleanSteamGameName(data.gameName);
+    if (!gameName || gameName === 'Steam Profile' || /\/app\/|\.com/i.test(gameName)) {
+        gameName = STEAM_DEFAULT.gameName;
     }
+
+    const gameImage = data.gameImage || STEAM_DEFAULT.gameImage;
+    const profileUrl = data.profileUrl && !data.profileUrl.endsWith('realpurplehallos/')
+        ? data.profileUrl
+        : STEAM_DEFAULT.profileUrl;
+    const isPlaying = data.playTime === 'Currently In-Game' || gameName !== 'غير متصل';
+
+    const steamElement = document.querySelector('.steam');
+    if (steamElement) steamElement.classList.toggle('in-game', isPlaying);
 
     update('.steam-status', 'textContent', isPlaying ? 'العب حالياً' : 'ستيم');
     update('.steam-handle', 'textContent', 'PurpleHallos');
-    update('.steam .game-name', 'textContent', data.gameName && data.gameName !== 'Steam Profile' ? data.gameName : 'غير متصل');
+    update('.steam .game-name', 'textContent', gameName);
 
-    const gameImage = document.querySelector('.steam .game-image');
-    if (gameImage) {
-        if (data.gameImage) {
-            gameImage.style.backgroundImage = `url(${data.gameImage})`;
-            gameImage.style.display = 'block';
-        } else {
-            gameImage.style.backgroundImage = '';
-            gameImage.style.display = 'none';
-        }
+    const gameImageEl = document.querySelector('.steam .game-image');
+    if (gameImageEl) {
+        gameImageEl.style.backgroundImage = `url(${gameImage})`;
+        gameImageEl.style.display = 'block';
     }
 
     const gameLink = document.querySelector('.steam-game-info');
-    if (gameLink && data.profileUrl) {
-        gameLink.href = data.profileUrl;
-    }
+    if (gameLink) gameLink.href = profileUrl;
 }
 
 function imageProxy(url) {
