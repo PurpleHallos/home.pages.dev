@@ -163,7 +163,8 @@ a {
 }
 
 .card.link,
-.card.status {
+.card.status,
+.card.anilist {
     background: linear-gradient(160deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.14));
     backdrop-filter: blur(18px) saturate(160%);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
@@ -196,6 +197,159 @@ a {
     color: #fff;
     font-size: 20px;
     font-weight: 800;
+}
+
+.steam-card {
+    position: relative;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+}
+
+.steam-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+}
+
+.steam-bg-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgba(10, 14, 20, 0.55), rgba(10, 14, 20, 0.75));
+    z-index: 1;
+}
+
+.steam-top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.steam-cover-wrap {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex: none;
+}
+
+.steam-cover-wrap .steam-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+}
+
+.steam-cover-wrap img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.steam-status-dot {
+    position: absolute;
+    bottom: -3px;
+    right: -3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    background: #898989;
+}
+
+.steam-status-dot.online {
+    background: #57cbde;
+}
+
+.steam-status-dot.in-game {
+    background: #90ba3c;
+}
+
+.steam-meta {
+    min-width: 0;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.steam-title {
+    font-size: 17px;
+    margin-bottom: 3px;
+}
+
+.steam-name {
+    font-size: 14px;
+    opacity: 0.85;
+    margin-bottom: 6px;
+}
+
+.steam-status-row {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.steam-game-info {
+    position: relative;
+    z-index: 2;
+    margin-top: 14px;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.steam-hero-wrap {
+    position: relative;
+}
+
+.steam-hero-wrap img {
+    display: block;
+    width: 100%;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.steam-playtime-badge {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px 5px 8px;
+    border-radius: 999px;
+    background: rgba(10, 14, 20, 0.55);
+    backdrop-filter: blur(8px) saturate(180%);
+    -webkit-backdrop-filter: blur(8px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #f2d98a;
+    text-shadow: none;
+}
+
+.steam-playtime-icon {
+    width: 13px;
+    height: 13px;
+    flex: none;
+    opacity: 0.95;
+}
+
+.steam-status-row .online {
+    color: #57cbde;
+}
+
+.steam-status-row .in-game {
+    color: #90ba3c;
 }
 
 .bold {
@@ -262,6 +416,14 @@ a {
     box-shadow: 0 10px 40px rgba(20, 40, 70, 0.2);
 }
 
+.banner img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .banner-overlay {
     position: absolute;
     top: 26px;
@@ -272,71 +434,120 @@ a {
     text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
 }
 
-.banner-overlay .time {
-    font-size: 56px;
-    font-weight: 800;
-    line-height: 1;
+.tagline {
+    font-family: 'Great Vibes', cursive;
+    font-weight: 400;
+    line-height: 1.25;
+    text-shadow: 0 4px 6px rgba(0, 0, 0, 0.55), 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
-.banner-overlay .day {
-    font-style: italic;
-    font-size: 30px;
-    font-weight: 600;
-    margin-top: 6px;
+.tagline div:nth-child(1) {
+    font-size: 34px;
 }
 
-.banner-overlay .date {
-    font-size: 19px;
-    font-weight: 600;
-    opacity: 0.9;
-    margin-top: 2px;
+.tagline div:nth-child(2) {
+    font-size: 46px;
+    margin-top: 4px;
 }
 
-.tz-tag {
-    position: absolute;
-    bottom: 22px;
-    left: 26px;
-    background: rgba(20, 25, 35, 0.55);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 6px 14px;
-    border-radius: 10px;
-    backdrop-filter: blur(6px);
+.tagline div:nth-child(3) {
+    font-size: 58px;
+    margin-top: 4px;
 }
 
-/* Status card */
+/* Status card (Audiobookshelf) */
 
-.status-head {
+.abs-top {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
 }
 
-.status-avatar {
+.abs-cover-wrap {
     position: relative;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
     overflow: hidden;
     flex: none;
 }
 
-.mini-dot {
+.abs-cover-wrap img {
     position: absolute;
-    bottom: -1px;
-    right: -1px;
-    width: 12px;
-    height: 12px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.abs-meta {
+    min-width: 0;
+}
+
+.abs-title {
+    font-size: 17px;
+    margin-bottom: 3px;
+}
+
+.abs-author-name {
+    font-size: 14px;
+    opacity: 0.75;
+    margin-bottom: 6px;
+}
+
+.abs-status-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.abs-dot {
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: #3ecf6a;
-    border: 2px solid #eef7fc;
+    flex: none;
+}
+
+.abs-dot.idle {
+    background: #f2b545;
 }
 
 .online {
     font-size: 13px;
     color: #3ecf6a;
     font-weight: 600;
+}
+
+.online.idle {
+    color: #f2b545;
+}
+
+.abs-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.abs-progress-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.25);
+    overflow: hidden;
+}
+
+.abs-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #3ecf6a;
+    border-radius: 3px;
+}
+
+.abs-progress-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    opacity: 0.75;
 }
 
 .status-text {
@@ -353,7 +564,17 @@ a {
 
 .art,
 .photo {
+    position: relative;
     overflow: hidden;
+}
+
+.art img,
+.photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .now-playing {
@@ -402,6 +623,69 @@ a {
 .now-playing-tag .np-title {
     font-size: 15px;
     font-weight: 700;
+}
+
+/* AniList */
+
+.anilist-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.anilist-header .link-icon {
+    flex: none;
+}
+
+.anilist-activities {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.anilist-activity {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.aa-image {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.15);
+    background-size: cover;
+    background-position: center;
+}
+
+.aa-status {
+    font-size: 12px;
+    font-weight: 700;
+    color: #7fe89a;
+}
+
+.aa-title {
+    font-size: 14px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.aa-time {
+    font-size: 12px;
+    opacity: 0.65;
+}
+
+@media (max-width: 620px) {
+    .anilist-activities {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
 
 /* Quote */
