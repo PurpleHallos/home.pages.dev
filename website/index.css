@@ -316,25 +316,27 @@ a {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
+.steam-hero-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 55%);
+    pointer-events: none;
+}
+
 .steam-playtime-badge {
     position: absolute;
-    left: 8px;
+    left: 10px;
     top: 8px;
     display: flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 10px 5px 8px;
-    border-radius: 999px;
-    background: rgba(10, 14, 20, 0.55);
-    backdrop-filter: blur(8px) saturate(180%);
-    -webkit-backdrop-filter: blur(8px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.2px;
     color: #f2d98a;
-    text-shadow: none;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 12px rgba(0, 0, 0, 0.5);
 }
 
 .steam-playtime-icon {
@@ -342,6 +344,7 @@ a {
     height: 13px;
     flex: none;
     opacity: 0.95;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
 }
 
 .steam-status-row .online {
@@ -558,6 +561,111 @@ a {
     border-radius: 14px;
     padding: 14px 16px;
     font-size: 15px;
+}
+
+/* Status card (Hardcover) */
+
+.card.hardcover-card {
+    position: relative;
+    background: linear-gradient(160deg, #171d29, #0e131c);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 26px;
+    color: #fff;
+    overflow: visible;
+}
+
+.hc-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-right: 170px;
+}
+
+.hc-series {
+    align-self: flex-start;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 5px 12px;
+    text-decoration: none;
+}
+
+.hc-title {
+    font-size: 23px;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.35);
+    text-underline-offset: 4px;
+    line-height: 1.3;
+}
+
+.hc-author {
+    font-size: 14px;
+    color: #7fb8ff;
+}
+
+.hc-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+    max-width: 420px;
+}
+
+.hc-progress-bar {
+    position: relative;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.hc-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #3ecf6a;
+    border-radius: 3px;
+}
+
+.hc-progress-handle {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #0e131c;
+    border: 2px solid #3ecf6a;
+    transform: translate(-50%, -50%);
+}
+
+.hc-progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.hc-cover-wrap {
+    position: absolute;
+    top: -28px;
+    right: 26px;
+    bottom: 26px;
+    width: 140px;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5);
+}
+
+.hc-cover-wrap img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 /* Art / photo tiles */

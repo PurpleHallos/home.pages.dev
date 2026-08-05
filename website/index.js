@@ -63,6 +63,72 @@ loadAnilist().catch(() => {
     document.querySelectorAll('.anilist-activity').forEach(el => { el.style.display = 'none'; });
 });
 
+async function loadHardcover() {
+    const data = await fetch('/hardcover').then(r => r.json());
+
+    const seriesEl = document.getElementById('hc-series');
+    const titleEl = document.getElementById('hc-title');
+    const authorEl = document.getElementById('hc-author');
+    const coverImg = document.getElementById('hc-cover');
+    const coverSlot = document.getElementById('hc-cover-slot');
+    const progressWrap = document.getElementById('hc-progress');
+    const progressFill = document.getElementById('hc-progress-fill');
+    const progressHandle = document.getElementById('hc-progress-handle');
+    const pagesEl = document.getElementById('hc-pages');
+    const percentEl = document.getElementById('hc-percent');
+    const emptyEl = document.getElementById('hc-empty');
+
+    if (!data.available || !data.reading) {
+        seriesEl.style.display = 'none';
+        titleEl.textContent = 'Hardcover';
+        authorEl.textContent = '';
+        progressWrap.style.display = 'none';
+        emptyEl.style.display = '';
+        emptyEl.textContent = data.available ? '📖 Not currently reading anything' : '📖 Hardcover unavailable';
+        return;
+    }
+
+    const link = data.link || data.profileUrl;
+    titleEl.href = link;
+    titleEl.textContent = data.title;
+    authorEl.textContent = data.author || '';
+    progressWrap.style.display = '';
+    emptyEl.style.display = 'none';
+
+    if (data.series) {
+        seriesEl.href = link;
+        seriesEl.textContent = data.series;
+        seriesEl.style.display = '';
+    } else {
+        seriesEl.style.display = 'none';
+    }
+
+    if (data.coverUrl) {
+        coverImg.src = data.coverUrl;
+        coverImg.style.display = '';
+        coverSlot.style.display = 'none';
+    }
+
+    const percent = data.percent ?? 0;
+    progressFill.style.width = `${percent}%`;
+    progressHandle.style.left = `${percent}%`;
+    percentEl.textContent = `${percent}%`;
+    pagesEl.textContent = data.totalPages ? `${data.currentPage} / ${data.totalPages} pages` : '';
+}
+
+function hardcoverUnavailable() {
+    document.getElementById('hc-series').style.display = 'none';
+    document.getElementById('hc-title').textContent = 'Hardcover';
+    document.getElementById('hc-author').textContent = '';
+    document.getElementById('hc-progress').style.display = 'none';
+    const emptyEl = document.getElementById('hc-empty');
+    emptyEl.style.display = '';
+    emptyEl.textContent = '📖 Hardcover unavailable';
+}
+
+loadHardcover().catch(hardcoverUnavailable);
+setInterval(() => loadHardcover().catch(hardcoverUnavailable), 1000 * 60);
+
 function absTimeAgo(unixMs) {
     const diffMin = Math.floor((Date.now() - unixMs) / (1000 * 60));
     if (diffMin < 1) return 'just now';
