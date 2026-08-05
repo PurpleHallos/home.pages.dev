@@ -682,25 +682,10 @@ a {
     color: #fff;
 }
 
-.hc-ring-label small {
-    font-size: 8px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.55);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.hc-ring-pages {
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.65);
-    white-space: nowrap;
-}
-
 .hc-progress {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
     margin-top: 8px;
     max-width: 420px;
 }
@@ -729,6 +714,29 @@ a {
     background: #0e131c;
     border: 2px solid #3ecf6a;
     transform: translate(-50%, -50%);
+}
+
+.hc-progress-marks {
+    position: relative;
+    height: 14px;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.hc-mark-current {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
+.hc-mark-total {
+    position: absolute;
+    top: 0;
+    right: 0;
+    white-space: nowrap;
 }
 
 

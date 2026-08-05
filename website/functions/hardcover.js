@@ -13,7 +13,7 @@ function placeholderCover(title) {
 
 function getAuthors(contributions) {
     const list = contributions || [];
-    const authors = list.filter(c => !c.contribution).map(c => c.author && c.author.name).filter(Boolean);
+    const authors = list.filter(c => !c.contribution || c.contribution === 'Author').map(c => c.author && c.author.name).filter(Boolean);
     const translator = list.find(c => c.contribution === 'Translator');
     return { authors, translator: (translator && translator.author && translator.author.name) || null };
 }
@@ -66,7 +66,7 @@ const BOOK_FIELDS = `
 const READ_QUERY = `query ($username: citext!) {
     user_book_reads(
         where: { user_book: { status_id: { _eq: ${STATUS_CURRENTLY_READING} }, user: { username: { _eq: $username } } } }
-        order_by: { id: desc }
+        order_by: { user_book: { updated_at: desc } }
         limit: 1
     ) {
         progress_pages

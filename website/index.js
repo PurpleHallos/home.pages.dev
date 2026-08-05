@@ -97,7 +97,8 @@ async function loadHardcover() {
     const ringWrap = document.getElementById('hc-ring-wrap');
     const ringFg = document.getElementById('hc-ring-fg');
     const ringPercent = document.getElementById('hc-ring-percent');
-    const ringPages = document.getElementById('hc-ring-pages');
+    const markCurrent = document.getElementById('hc-mark-current');
+    const markTotal = document.getElementById('hc-mark-total');
     const emptyEl = document.getElementById('hc-empty');
 
     if (!data.available || !data.reading) {
@@ -139,7 +140,11 @@ async function loadHardcover() {
     ringWrap.style.display = '';
     ringFg.style.strokeDashoffset = `${HC_RING_CIRCUMFERENCE * (1 - percent / 100)}`;
     ringPercent.textContent = `${percent}%`;
-    ringPages.textContent = data.totalPages ? `On page ${data.currentPage} of ${data.totalPages}` : '';
+
+    const markPercent = Math.min(94, Math.max(6, percent));
+    markCurrent.style.left = `${markPercent}%`;
+    markCurrent.textContent = data.currentPage ?? '';
+    markTotal.textContent = data.totalPages ?? '';
 }
 
 function hardcoverUnavailable() {
