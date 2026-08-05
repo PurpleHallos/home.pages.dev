@@ -1,4 +1,18 @@
-const RECENT_MS = 20 * 60 * 1000;
+const STALE_SESSION_MS = 2 * 60 * 1000;
+const FALLBACK_RECENT_MS = 3 * 60 * 1000;
+
+async function isActivelyListening(base, token, userId, libraryItemId) {
+    try {
+        const open = await fetch(`${base}/api/sessions/open`, {
+            headers: { Authorization: `Bearer ${token}` }
+        }).then(r => r.json());
+        const session = (open.sessions || []).find(s => s.userId === userId && s.libraryItemId === libraryItemId);
+        if (!session) return false;
+        return Date.now() - session.updatedAt < STALE_SESSION_MS;
+    } catch (e) {
+        return null;
+    }
+}
 
 export async function onRequestGet({ env }) {
     const base = env.ABS_URL || 'https://audiobookshelf.purplehallos.com';
@@ -28,9 +42,14 @@ export async function onRequestGet({ env }) {
         const meta = item.media.metadata;
         const chapters = (item.media.chapters || []).map(c => ({ start: c.start, end: c.end, title: c.title }));
 
+        const activelyListening = await isActivelyListening(base, token, me.id, progress.libraryItemId);
+        const recent = activelyListening === null
+            ? Date.now() - progress.lastUpdate < FALLBACK_RECENT_MS
+            : activelyListening;
+
         return json({
             listening: true,
-            recent: Date.now() - progress.lastUpdate < RECENT_MS,
+            recent,
             title: meta.title,
             author: (meta.authors || []).map(a => a.name).join(', ') || (meta.narrators || []).join(', '),
             progress: progress.progress,
