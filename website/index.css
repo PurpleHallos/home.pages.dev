@@ -580,7 +580,7 @@ a {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin-right: 170px;
+    margin-right: 200px;
 }
 
 .hc-top-row {
@@ -746,7 +746,7 @@ a {
     top: -28px;
     right: 26px;
     bottom: 26px;
-    width: 140px;
+    width: 172px;
     transform: rotateY(-20deg);
     transform-origin: left center;
     box-shadow: 14px 18px 28px rgba(0, 0, 0, 0.55);
@@ -958,6 +958,17 @@ a {
 
     .hc-top-row {
         flex-wrap: wrap;
+    }
+
+    .hc-info {
+        margin-right: 116px;
+    }
+
+    .hc-cover-wrap {
+        width: 100px;
+        top: -20px;
+        right: 34px;
+        bottom: 20px;
     }
 
     .layout {
