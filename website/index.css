@@ -759,7 +759,8 @@ a {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    background: #11151d;
+    object-fit: contain;
     border-radius: inherit;
 }
 
