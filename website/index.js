@@ -215,8 +215,7 @@ function updateChapterCaption(elapsed) {
     const idx = chapters.findIndex(c => elapsed >= c.start && elapsed < c.end);
     const chapter = idx === -1 ? chapters[chapters.length - 1] : chapters[idx];
     const chapterNum = idx === -1 ? chapters.length : idx + 1;
-    const left = Math.max(0, chapter.end - elapsed);
-    chapterEl.textContent = `Chapter ${chapterNum} of ${chapters.length} · ${formatDuration(left)} left`;
+    chapterEl.textContent = `Chapter ${chapterNum} of ${chapters.length} · ${chapter.title}`;
 }
 
 function renderAbsProgress() {
