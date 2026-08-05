@@ -613,9 +613,7 @@ a {
     font-size: 23px;
     font-weight: 700;
     color: #fff;
-    text-decoration: underline;
-    text-decoration-color: rgba(255, 255, 255, 0.35);
-    text-underline-offset: 4px;
+    text-decoration: none;
     line-height: 1.3;
 }
 
@@ -625,10 +623,9 @@ a {
 }
 
 .hc-author a {
-    color: #7fb8ff;
-    text-decoration: underline;
-    text-decoration-color: rgba(127, 184, 255, 0.4);
-    text-underline-offset: 3px;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
 }
 
 .hc-ring-wrap {
