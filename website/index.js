@@ -182,6 +182,43 @@ function formatDuration(seconds) {
 
 let absState = { listening: false };
 
+const ABS_WAVE_BARS = 40;
+
+function buildWaveform(seed) {
+    const track = document.getElementById('abs-waveform');
+    track.innerHTML = '';
+    let h = 0;
+    for (let i = 0; i < (seed || 'x').length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
+    for (let i = 0; i < ABS_WAVE_BARS; i++) {
+        h = (h * 1103515245 + 12345) & 0x7fffffff;
+        const height = 25 + (h % 1000) / 1000 * 75;
+        const bar = document.createElement('span');
+        bar.className = 'abs-wave-bar';
+        bar.style.height = `${Math.round(height)}%`;
+        track.appendChild(bar);
+    }
+}
+
+function updateWaveformFill(pct) {
+    const bars = document.querySelectorAll('#abs-waveform .abs-wave-bar');
+    const filled = Math.round((pct / 100) * bars.length);
+    bars.forEach((bar, i) => bar.classList.toggle('filled', i < filled));
+}
+
+function updateChapterCaption(elapsed) {
+    const chapterEl = document.getElementById('abs-chapter');
+    const chapters = absState.chapters;
+    if (!chapters || !chapters.length) {
+        chapterEl.textContent = '';
+        return;
+    }
+    const idx = chapters.findIndex(c => elapsed >= c.start && elapsed < c.end);
+    const chapter = idx === -1 ? chapters[chapters.length - 1] : chapters[idx];
+    const chapterNum = idx === -1 ? chapters.length : idx + 1;
+    const left = Math.max(0, chapter.end - elapsed);
+    chapterEl.textContent = `Chapter ${chapterNum} of ${chapters.length} · ${formatDuration(left)} left`;
+}
+
 function renderAbsProgress() {
     if (!absState.listening) return;
 
@@ -192,7 +229,8 @@ function renderAbsProgress() {
     elapsed = Math.min(absState.duration, Math.max(0, elapsed));
 
     const pct = absState.duration > 0 ? (elapsed / absState.duration) * 100 : 0;
-    document.getElementById('abs-progress-fill').style.width = `${pct}%`;
+    updateWaveformFill(pct);
+    updateChapterCaption(elapsed);
     document.getElementById('abs-elapsed').textContent = formatDuration(elapsed);
     document.getElementById('abs-remaining').textContent = `-${formatDuration(absState.duration - elapsed)}`;
 }
@@ -210,6 +248,7 @@ async function loadAudiobookshelf() {
     const coverSlot = document.getElementById('abs-cover-slot');
     const progressWrap = document.getElementById('abs-progress');
     const emptyEl = document.getElementById('abs-empty');
+    const badge = document.getElementById('abs-headphone-badge');
 
     if (!data.listening) {
         titleEl.textContent = 'Audiobookshelf';
@@ -219,6 +258,7 @@ async function loadAudiobookshelf() {
         dot.className = 'abs-dot idle';
         progressWrap.style.display = 'none';
         emptyEl.style.display = '';
+        badge.style.display = 'none';
         absState = { listening: false };
         return;
     }
@@ -227,6 +267,8 @@ async function loadAudiobookshelf() {
     authorEl.textContent = data.author;
     progressWrap.style.display = '';
     emptyEl.style.display = 'none';
+    badge.style.display = '';
+    badge.classList.toggle('recent', !!data.recent);
 
     if (data.recent) {
         statusEl.textContent = 'Listening now';
@@ -244,12 +286,16 @@ async function loadAudiobookshelf() {
         coverSlot.style.display = 'none';
     }
 
+    if (absState.title !== data.title) buildWaveform(data.title);
+
     if (typeof data.duration === 'number' && typeof data.currentTime === 'number' && data.duration > 0) {
         absState = {
             listening: true,
             recent: data.recent,
             currentTime: data.currentTime,
             duration: data.duration,
+            chapters: data.chapters,
+            title: data.title,
             syncedAt: Date.now()
         };
         renderAbsProgress();
@@ -266,6 +312,7 @@ function absUnavailable() {
     document.getElementById('abs-dot').className = 'abs-dot idle';
     document.getElementById('abs-progress').style.display = 'none';
     document.getElementById('abs-empty').style.display = '';
+    document.getElementById('abs-headphone-badge').style.display = 'none';
     absState = { listening: false };
 }
 

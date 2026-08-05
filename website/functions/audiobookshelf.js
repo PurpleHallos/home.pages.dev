@@ -26,6 +26,7 @@ export async function onRequestGet({ env }) {
         }).then(r => r.json());
 
         const meta = item.media.metadata;
+        const chapters = (item.media.chapters || []).map(c => ({ start: c.start, end: c.end, title: c.title }));
 
         return json({
             listening: true,
@@ -36,7 +37,8 @@ export async function onRequestGet({ env }) {
             currentTime: progress.currentTime,
             duration: progress.duration,
             lastUpdate: progress.lastUpdate,
-            coverUrl: `/audiobookshelf-cover?id=${progress.libraryItemId}`
+            coverUrl: `/audiobookshelf-cover?id=${progress.libraryItemId}`,
+            chapters
         });
     } catch (e) {
         return json({ listening: false });

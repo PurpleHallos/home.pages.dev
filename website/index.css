@@ -483,6 +483,45 @@ a {
     object-fit: cover;
 }
 
+.abs-headphone-badge {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(22, 32, 43, 0.65);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    z-index: 1;
+}
+
+.abs-headphone-badge svg {
+    width: 13px;
+    height: 13px;
+}
+
+.abs-headphone-badge.recent {
+    background: #3ecf6a;
+    color: #0e131c;
+    animation: abs-badge-pulse 2s ease-in-out infinite;
+}
+
+@keyframes abs-badge-pulse {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(62, 207, 106, 0.55);
+    }
+
+    50% {
+        box-shadow: 0 0 0 6px rgba(62, 207, 106, 0);
+    }
+}
+
 .abs-meta {
     min-width: 0;
 }
@@ -532,18 +571,29 @@ a {
     gap: 8px;
 }
 
-.abs-progress-bar {
-    height: 6px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.25);
-    overflow: hidden;
+.abs-chapter {
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.7;
 }
 
-.abs-progress-fill {
-    height: 100%;
-    width: 0%;
+.abs-waveform {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 26px;
+}
+
+.abs-wave-bar {
+    flex: 1;
+    min-width: 2px;
+    background: rgba(255, 255, 255, 0.45);
+    border-radius: 2px;
+    transition: background-color 0.2s ease;
+}
+
+.abs-wave-bar.filled {
     background: #3ecf6a;
-    border-radius: 3px;
 }
 
 .abs-progress-times {
