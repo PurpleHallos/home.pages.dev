@@ -63,6 +63,26 @@ loadAnilist().catch(() => {
     document.querySelectorAll('.anilist-activity').forEach(el => { el.style.display = 'none'; });
 });
 
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderAuthor(authorEl, authors, translator) {
+    const names = (authors || []).filter(Boolean);
+    if (!names.length && !translator) {
+        authorEl.innerHTML = '';
+        return;
+    }
+    const links = names.map(name => `<a href="https://hardcover.app/search?q=${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">${escapeHtml(name)}</a>`);
+    let html = `By ${links.join(', ')}`;
+    if (translator) {
+        html += `${names.length ? ', ' : ''}<a href="https://hardcover.app/search?q=${encodeURIComponent(translator)}" target="_blank" rel="noopener noreferrer">${escapeHtml(translator)}</a> (Translator)`;
+    }
+    authorEl.innerHTML = html;
+}
+
+const HC_RING_CIRCUMFERENCE = 2 * Math.PI * 15.5;
+
 async function loadHardcover() {
     const data = await fetch('/hardcover').then(r => r.json());
 
@@ -74,15 +94,18 @@ async function loadHardcover() {
     const progressWrap = document.getElementById('hc-progress');
     const progressFill = document.getElementById('hc-progress-fill');
     const progressHandle = document.getElementById('hc-progress-handle');
-    const pagesEl = document.getElementById('hc-pages');
-    const percentEl = document.getElementById('hc-percent');
+    const ringWrap = document.getElementById('hc-ring-wrap');
+    const ringFg = document.getElementById('hc-ring-fg');
+    const ringPercent = document.getElementById('hc-ring-percent');
+    const ringPages = document.getElementById('hc-ring-pages');
     const emptyEl = document.getElementById('hc-empty');
 
     if (!data.available || !data.reading) {
         seriesEl.style.display = 'none';
         titleEl.textContent = 'Hardcover';
-        authorEl.textContent = '';
+        authorEl.innerHTML = '';
         progressWrap.style.display = 'none';
+        ringWrap.style.display = 'none';
         emptyEl.style.display = '';
         emptyEl.textContent = data.available ? '📖 Not currently reading anything' : '📖 Hardcover unavailable';
         return;
@@ -91,7 +114,7 @@ async function loadHardcover() {
     const link = data.link || data.profileUrl;
     titleEl.href = link;
     titleEl.textContent = data.title;
-    authorEl.textContent = data.author || '';
+    renderAuthor(authorEl, data.authors, data.translator);
     progressWrap.style.display = '';
     emptyEl.style.display = 'none';
 
@@ -112,15 +135,19 @@ async function loadHardcover() {
     const percent = data.percent ?? 0;
     progressFill.style.width = `${percent}%`;
     progressHandle.style.left = `${percent}%`;
-    percentEl.textContent = `${percent}%`;
-    pagesEl.textContent = data.totalPages ? `${data.currentPage} / ${data.totalPages} pages` : '';
+
+    ringWrap.style.display = '';
+    ringFg.style.strokeDashoffset = `${HC_RING_CIRCUMFERENCE * (1 - percent / 100)}`;
+    ringPercent.textContent = `${percent}%`;
+    ringPages.textContent = data.totalPages ? `On page ${data.currentPage} of ${data.totalPages}` : '';
 }
 
 function hardcoverUnavailable() {
     document.getElementById('hc-series').style.display = 'none';
     document.getElementById('hc-title').textContent = 'Hardcover';
-    document.getElementById('hc-author').textContent = '';
+    document.getElementById('hc-author').innerHTML = '';
     document.getElementById('hc-progress').style.display = 'none';
+    document.getElementById('hc-ring-wrap').style.display = 'none';
     const emptyEl = document.getElementById('hc-empty');
     emptyEl.style.display = '';
     emptyEl.textContent = '📖 Hardcover unavailable';

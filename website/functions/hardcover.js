@@ -11,15 +11,11 @@ function placeholderCover(title) {
     return `https://placehold.co/200x200/${bg}/${bg}`;
 }
 
-function formatAuthor(contributions) {
+function getAuthors(contributions) {
     const list = contributions || [];
-    const primary = list.filter(c => !c.contribution).map(c => c.author && c.author.name).filter(Boolean);
+    const authors = list.filter(c => !c.contribution).map(c => c.author && c.author.name).filter(Boolean);
     const translator = list.find(c => c.contribution === 'Translator');
-    let text = primary.join(', ');
-    if (translator && translator.author) {
-        text += `${text ? ', ' : ''}${translator.author.name} (Translator)`;
-    }
-    return text;
+    return { authors, translator: (translator && translator.author && translator.author.name) || null };
 }
 
 function formatSeries(bookSeries) {
@@ -34,12 +30,14 @@ function buildActivity(book, edition, currentPage, updatedAt) {
     const percent = totalPages
         ? Math.min(100, Math.max(0, Math.round((currentPage / totalPages) * 100)))
         : 0;
+    const { authors, translator } = getAuthors(book.contributions);
 
     return {
         available: true,
         reading: true,
         title: book.title,
-        author: formatAuthor(book.contributions),
+        authors,
+        translator,
         series: formatSeries(book.book_series),
         coverUrl: (book.cached_image && book.cached_image.url) || placeholderCover(book.title),
         link: `https://hardcover.app/books/${book.slug}`,

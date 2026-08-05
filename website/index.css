@@ -582,6 +582,21 @@ a {
     margin-right: 170px;
 }
 
+.hc-top-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.hc-titles {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+}
+
 .hc-series {
     align-self: flex-start;
     font-size: 12px;
@@ -605,7 +620,81 @@ a {
 
 .hc-author {
     font-size: 14px;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.hc-author a {
     color: #7fb8ff;
+    text-decoration: underline;
+    text-decoration-color: rgba(127, 184, 255, 0.4);
+    text-underline-offset: 3px;
+}
+
+.hc-ring-wrap {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.hc-ring {
+    position: relative;
+    width: 64px;
+    height: 64px;
+}
+
+.hc-ring-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.hc-ring-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.12);
+    stroke-width: 3;
+}
+
+.hc-ring-fg {
+    fill: none;
+    stroke: #3ecf6a;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 97.4;
+    stroke-dashoffset: 97.4;
+    transition: stroke-dashoffset 0.4s ease;
+}
+
+.hc-ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+}
+
+.hc-ring-label span {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.hc-ring-label small {
+    font-size: 8px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.55);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.hc-ring-pages {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.65);
+    white-space: nowrap;
 }
 
 .hc-progress {
@@ -642,12 +731,6 @@ a {
     transform: translate(-50%, -50%);
 }
 
-.hc-progress-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.6);
-}
 
 .hc-cover-wrap {
     position: absolute;
@@ -838,6 +921,10 @@ a {
     .grid>* {
         grid-column: span 1;
         grid-row: auto;
+    }
+
+    .hc-top-row {
+        flex-wrap: wrap;
     }
 
     .layout {
