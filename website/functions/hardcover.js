@@ -11,6 +11,11 @@ function placeholderCover(title) {
     return `https://placehold.co/200x200/${bg}/${bg}`;
 }
 
+function resizedCover(url) {
+    if (!url) return url;
+    return `https://images.weserv.nl/?url=${encodeURIComponent(url)}&w=520&output=webp&q=85`;
+}
+
 function getAuthors(contributions) {
     const list = contributions || [];
     const authors = list.filter(c => !c.contribution || c.contribution === 'Author').map(c => c.author && c.author.name).filter(Boolean);
@@ -39,7 +44,7 @@ function buildActivity(book, edition, currentPage, updatedAt) {
         authors,
         translator,
         series: formatSeries(book.book_series),
-        coverUrl: (book.cached_image && book.cached_image.url) || placeholderCover(book.title),
+        coverUrl: resizedCover(book.cached_image && book.cached_image.url) || placeholderCover(book.title),
         link: `https://hardcover.app/books/${book.slug}`,
         currentPage,
         totalPages: totalPages || null,
