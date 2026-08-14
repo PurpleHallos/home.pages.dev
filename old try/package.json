@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "node server.js",
     "test": "node --test test/*.test.cjs",
-    "test:goodreads": "node --test test/goodreads.test.cjs"
+    "test:goodreads": "node --test test/goodreads.test.cjs",
+    "test:anilist": "node --test test/anilist.test.cjs"
   },
   "devDependencies": {
     "wrangler": "^3.0.0"

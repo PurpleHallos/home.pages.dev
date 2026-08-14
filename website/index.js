@@ -17,16 +17,40 @@ function timeAgo(unixSeconds) {
     return 'just now';
 }
 
+function hexToRgb(hex) {
+    const num = parseInt(hex.replace('#', ''), 16);
+    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function mixColor(hex, target, amount) {
+    const c = hexToRgb(hex);
+    const r = Math.round(c.r + (target.r - c.r) * amount);
+    const g = Math.round(c.g + (target.g - c.g) * amount);
+    const b = Math.round(c.b + (target.b - c.b) * amount);
+    return `rgb(${r}, ${g}, ${b})`;
+}
+
+function relativeLuminance(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const a = [r, g, b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+}
+
 async function loadAnilist() {
     const query = `query ($userId: Int) {
-        Page(page: 1, perPage: 4) {
+        Page(page: 1, perPage: 15) {
             activities(userId: $userId, sort: ID_DESC) {
                 ... on ListActivity {
                     createdAt
                     status
                     progress
                     media {
-                        coverImage { extraLarge }
+                        id
+                        type
+                        coverImage { extraLarge color }
                         title { english romaji }
                         siteUrl
                     }
@@ -41,7 +65,16 @@ async function loadAnilist() {
         body: JSON.stringify({ query, variables: { userId: ANILIST_USER_ID } })
     }).then(r => r.json());
 
-    const activities = res.data && res.data.Page.activities;
+    const allActivities = res.data && res.data.Page.activities;
+    const seenMedia = new Set();
+    const activities = (allActivities || [])
+        .filter(a => !/^plans to/i.test(a.status))
+        .filter(a => {
+            if (seenMedia.has(a.media.id)) return false;
+            seenMedia.add(a.media.id);
+            return true;
+        })
+        .slice(0, 4);
     const cards = document.querySelectorAll('.anilist-activity');
     if (!activities || !activities.length) {
         cards.forEach(el => { el.style.display = 'none'; });
@@ -51,11 +84,48 @@ async function loadAnilist() {
     cards.forEach((el, i) => {
         const a = activities[i];
         if (!a) { el.style.display = 'none'; return; }
+        const title = a.media.title.english || a.media.title.romaji;
+        const isManga = a.media.type === 'MANGA';
         el.href = a.media.siteUrl;
         el.querySelector('.aa-image').style.backgroundImage = `url(${a.media.coverImage.extraLarge})`;
-        el.querySelector('.aa-status').textContent = `${a.status}${a.progress ? ' ' + a.progress : ''}`;
-        el.querySelector('.aa-title').textContent = a.media.title.english || a.media.title.romaji;
-        el.querySelector('.aa-time').textContent = timeAgo(a.createdAt);
+        el.querySelector('.aa-cover-wrap').classList.toggle('manga', isManga);
+
+        const obiEl = el.querySelector('.aa-obi');
+        const obiSpan = obiEl.querySelector('span');
+        const badgeEl = el.querySelector('.aa-badge');
+        const coverColor = a.media.coverImage && a.media.coverImage.color;
+
+        if (coverColor) {
+            const light = mixColor(coverColor, { r: 255, g: 255, b: 255 }, 0.35);
+            const dark = mixColor(coverColor, { r: 0, g: 0, b: 0 }, 0.3);
+            const border = mixColor(coverColor, { r: 0, g: 0, b: 0 }, 0.55);
+            const textColor = relativeLuminance(coverColor) < 0.45 ? '#f3e6d3' : '#2a1a10';
+            obiEl.style.background = `linear-gradient(180deg, ${light}, ${dark})`;
+            obiSpan.style.color = textColor;
+            badgeEl.style.background = `linear-gradient(180deg, ${light}, ${dark})`;
+            badgeEl.style.borderColor = border;
+            badgeEl.style.color = textColor;
+        } else {
+            obiEl.style.background = '';
+            obiSpan.style.color = '';
+            badgeEl.style.background = '';
+            badgeEl.style.borderColor = '';
+            badgeEl.style.color = '';
+        }
+
+        obiSpan.style.width = `${obiEl.clientHeight}px`;
+        obiSpan.textContent = title;
+        if (/completed/i.test(a.status)) {
+            badgeEl.className = 'aa-badge tag';
+            badgeEl.textContent = 'Complete';
+        } else if (a.progress) {
+            badgeEl.className = isManga ? 'aa-badge chapter' : 'aa-badge circle';
+            badgeEl.textContent = a.progress;
+        } else {
+            badgeEl.className = 'aa-badge';
+            badgeEl.textContent = '';
+        }
+        el.querySelector('.aa-cover-time').textContent = timeAgo(a.createdAt);
     });
 }
 
@@ -74,9 +144,10 @@ function renderAuthor(authorEl, authors, translator) {
         return;
     }
     const links = names.map(name => `<a href="https://hardcover.app/search?q=${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">${escapeHtml(name)}</a>`);
-    let html = `By ${links.join(', ')}`;
+    let html = names.length ? `By ${links.join(', ')}` : '';
     if (translator) {
-        html += `${names.length ? ', ' : ''}<a href="https://hardcover.app/search?q=${encodeURIComponent(translator)}" target="_blank" rel="noopener noreferrer">${escapeHtml(translator)}</a> (Translator)`;
+        const translatorLink = `<a href="https://hardcover.app/search?q=${encodeURIComponent(translator)}" target="_blank" rel="noopener noreferrer">${escapeHtml(translator)}</a>`;
+        html += `${html ? '<br>' : ''}Translator ${translatorLink}`;
     }
     authorEl.innerHTML = html;
 }
@@ -161,6 +232,88 @@ function hardcoverUnavailable() {
 loadHardcover().catch(hardcoverUnavailable);
 setInterval(() => loadHardcover().catch(hardcoverUnavailable), 1000 * 60);
 
+function ratingStars(rating) {
+    if (rating == null) return '';
+    const full = Math.floor(rating);
+    const half = rating - full >= 0.5;
+    return '★'.repeat(full) + (half ? '½' : '');
+}
+
+function formatWatchedDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(`${dateStr}T00:00:00Z`);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+async function loadLetterboxd() {
+    const data = await fetch('/letterboxd').then(r => r.json());
+
+    const titleEl = document.getElementById('lb-title');
+    const metaEl = document.getElementById('lb-meta');
+    const reviewEl = document.getElementById('lb-review');
+    const coverImg = document.getElementById('lb-cover');
+    const coverSlot = document.getElementById('lb-cover-slot');
+    const discImg = document.getElementById('lb-disc-cover');
+    const emptyEl = document.getElementById('lb-empty');
+
+    if (!data.available || !data.hasEntry) {
+        titleEl.textContent = 'Letterboxd';
+        metaEl.innerHTML = '';
+        reviewEl.style.display = 'none';
+        coverImg.style.display = 'none';
+        coverSlot.style.display = '';
+        discImg.style.display = 'none';
+        emptyEl.style.display = '';
+        emptyEl.textContent = data.available ? '🎬 No recent watch logged' : '🎬 Letterboxd unavailable';
+        return;
+    }
+
+    emptyEl.style.display = 'none';
+    titleEl.href = data.link || data.profileUrl;
+    titleEl.textContent = data.year ? `${data.title} (${data.year})` : data.title;
+
+    const metaParts = [];
+    const stars = ratingStars(data.rating);
+    if (stars) metaParts.push(`<span class="lb-stars">${stars}</span>`);
+    if (data.watchedDate) metaParts.push(`<span>${formatWatchedDate(data.watchedDate)}</span>`);
+    if (data.rewatch) metaParts.push('<span class="lb-rewatch">Rewatch</span>');
+    metaEl.innerHTML = metaParts.join('');
+
+    if (data.review) {
+        reviewEl.textContent = `"${data.review}"`;
+        reviewEl.style.display = '';
+    } else {
+        reviewEl.style.display = 'none';
+    }
+
+    if (data.posterUrl) {
+        coverImg.src = data.posterUrl;
+        coverImg.style.display = '';
+        coverSlot.style.display = 'none';
+        discImg.src = data.posterUrl;
+        discImg.style.display = '';
+    } else {
+        coverImg.style.display = 'none';
+        coverSlot.style.display = '';
+        discImg.style.display = 'none';
+    }
+}
+
+function letterboxdUnavailable() {
+    document.getElementById('lb-title').textContent = 'Letterboxd';
+    document.getElementById('lb-meta').innerHTML = '';
+    document.getElementById('lb-review').style.display = 'none';
+    document.getElementById('lb-cover').style.display = 'none';
+    document.getElementById('lb-cover-slot').style.display = '';
+    document.getElementById('lb-disc-cover').style.display = 'none';
+    const emptyEl = document.getElementById('lb-empty');
+    emptyEl.style.display = '';
+    emptyEl.textContent = '🎬 Letterboxd unavailable';
+}
+
+loadLetterboxd().catch(letterboxdUnavailable);
+setInterval(() => loadLetterboxd().catch(letterboxdUnavailable), 1000 * 60);
+
 function absTimeAgo(unixMs) {
     const diffMin = Math.floor((Date.now() - unixMs) / (1000 * 60));
     if (diffMin < 1) return 'just now';
@@ -231,7 +384,7 @@ function renderAbsProgress() {
     updateWaveformFill(pct);
     updateChapterCaption(elapsed);
     document.getElementById('abs-elapsed').textContent = formatDuration(elapsed);
-    document.getElementById('abs-remaining').textContent = `-${formatDuration(absState.duration - elapsed)}`;
+    document.getElementById('abs-remaining').textContent = formatDuration(absState.duration);
 }
 
 setInterval(renderAbsProgress, 1000);
@@ -247,7 +400,7 @@ async function loadAudiobookshelf() {
     const coverSlot = document.getElementById('abs-cover-slot');
     const progressWrap = document.getElementById('abs-progress');
     const emptyEl = document.getElementById('abs-empty');
-    const badge = document.getElementById('abs-headphone-badge');
+    const coverWrap = document.getElementById('abs-cover-wrap');
 
     if (!data.listening) {
         titleEl.textContent = 'Audiobookshelf';
@@ -257,7 +410,9 @@ async function loadAudiobookshelf() {
         dot.className = 'abs-dot idle';
         progressWrap.style.display = 'none';
         emptyEl.style.display = '';
-        badge.style.display = 'none';
+        coverWrap.classList.remove('recent');
+        coverImg.style.display = 'none';
+        coverSlot.style.display = '';
         absState = { listening: false };
         return;
     }
@@ -266,8 +421,7 @@ async function loadAudiobookshelf() {
     authorEl.textContent = data.author;
     progressWrap.style.display = '';
     emptyEl.style.display = 'none';
-    badge.style.display = '';
-    badge.classList.toggle('recent', !!data.recent);
+    coverWrap.classList.toggle('recent', !!data.recent);
 
     if (data.recent) {
         statusEl.textContent = 'Listening now';
@@ -311,7 +465,9 @@ function absUnavailable() {
     document.getElementById('abs-dot').className = 'abs-dot idle';
     document.getElementById('abs-progress').style.display = 'none';
     document.getElementById('abs-empty').style.display = '';
-    document.getElementById('abs-headphone-badge').style.display = 'none';
+    document.getElementById('abs-cover-wrap').classList.remove('recent');
+    document.getElementById('abs-cover').style.display = 'none';
+    document.getElementById('abs-cover-slot').style.display = '';
     absState = { listening: false };
 }
 
@@ -386,3 +542,46 @@ function steamUnavailable() {
 
 loadSteam().catch(steamUnavailable);
 setInterval(() => loadSteam().catch(steamUnavailable), 1000 * 60);
+
+async function loadZzz() {
+    const data = await fetch('/zzz').then(r => r.json());
+
+    const nicknameEl = document.getElementById('zzz-nickname');
+    const metaEl = document.getElementById('zzz-meta');
+    const agentsEl = document.getElementById('zzz-agents');
+    const emptyEl = document.getElementById('zzz-empty');
+
+    if (!data.available || !data.agents || !data.agents.length) {
+        nicknameEl.textContent = 'Zenless Zone Zero';
+        metaEl.textContent = data.available ? 'Showcase is empty' : 'unavailable';
+        agentsEl.innerHTML = '';
+        emptyEl.style.display = '';
+        return;
+    }
+
+    nicknameEl.textContent = data.nickname;
+    metaEl.textContent = `Lv.${data.level}${data.region ? ' · ' + data.region : ''}`;
+    emptyEl.style.display = 'none';
+
+    agentsEl.innerHTML = data.agents.map(a => `
+        <div class="zzz-agent">
+            <div class="zzz-agent-icon-wrap">
+                ${a.iconUrl ? `<img src="${a.iconUrl}" alt="${escapeHtml(a.name)}">` : ''}
+                ${a.mindscape > 0 ? `<div class="zzz-agent-mindscape">M${a.mindscape}</div>` : ''}
+                <div class="zzz-agent-rank rank-${a.rank.toLowerCase()}">${a.rank}</div>
+            </div>
+            <div class="zzz-agent-name">${escapeHtml(a.name)}</div>
+            <div class="zzz-agent-level">Lv.${a.level}</div>
+        </div>
+    `).join('');
+}
+
+function zzzUnavailable() {
+    document.getElementById('zzz-nickname').textContent = 'Zenless Zone Zero';
+    document.getElementById('zzz-meta').textContent = 'unavailable';
+    document.getElementById('zzz-agents').innerHTML = '';
+    document.getElementById('zzz-empty').style.display = '';
+}
+
+loadZzz().catch(zzzUnavailable);
+setInterval(() => loadZzz().catch(zzzUnavailable), 1000 * 60 * 5);

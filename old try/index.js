@@ -230,130 +230,62 @@ fetch('/fetchyoutube').then(r => r.json()).then(video => {
 });
 
 
-const TIME_UNIT = [
-    ['year', 60 * 60 * 24 * 365],
-    ['month', 60 * 60 * 24 * 30],
-    ['week', 60 * 60 * 24 * 7],
-    ['day', 60 * 60 * 24],
-    ['hour', 60 * 60],
-    ['minute', 60]
-];
+async function loadAnilistActivities() {
+    const res = await fetch(`/fetchanilist?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`AniList HTTP ${res.status}`);
+
+    const text = (await res.text()).trim();
+    if (!text.startsWith('[')) throw new Error('AniList non-JSON response');
+
+    const data = JSON.parse(text);
+    if (!Array.isArray(data) || data.length === 0) throw new Error('AniList empty response');
+    if (data.some((row) => /يتعذر تحميل/i.test(row.title || ''))) {
+        throw new Error('AniList API fallback');
+    }
+    return data;
+}
 
 !async function anilist() {
+    const activityElements = document.querySelectorAll('.anilist .activity');
+    let activities;
+
     try {
-        const query = `query {
-            Page(page: 1, perPage: 10) {
-                activities(userId: 7357610, sort: ID_DESC) {
-                    ... on ListActivity {
-                        createdAt
-                        status
-                        progress
-                        media {
-                            coverImage { medium }
-                            title { english romaji }
-                            siteUrl
-                        }
-                    }
-                }
-            }
-        }`;
-
-        let activities;
-        try {
-            const res = await fetch('https://graphql.anilist.co', {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ query })
-            }).then(r => r.json());
-
-            if (res.data && res.data.Page && res.data.Page.activities) {
-                activities = res.data.Page.activities.filter(a => a.media).slice(0, 4);
-            }
-            if (!activities || !activities.length) throw new Error('No activities');
-        } catch (error) {
-            console.error('AniList error:', error);
-            activities = [
-                {
-                    createdAt: Math.floor(Date.now() / 1000) - 3600,
-                    status: 'watched',
-                    progress: '12',
-                    media: {
-                        coverImage: { medium: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx153518-7Fds79S8N4H6.jpg' },
-                        title: { english: 'Sousou no Frieren', romaji: 'Sousou no Frieren' },
-                        siteUrl: 'https://anilist.co/anime/154587/Sousou-no-Frieren/'
-                    }
-                },
-                {
-                    createdAt: Math.floor(Date.now() / 1000) - 86400,
-                    status: 'watched',
-                    progress: '24',
-                    media: {
-                        coverImage: { medium: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx11061-s990v9UvU9uW.png' },
-                        title: { english: 'Hunter x Hunter (2011)', romaji: 'Hunter x Hunter (2011)' },
-                        siteUrl: 'https://anilist.co/anime/11061/Hunter-x-Hunter-2011/'
-                    }
-                },
-                {
-                    createdAt: Math.floor(Date.now() / 1000) - 172800,
-                    status: 'watched',
-                    progress: '8',
-                    media: {
-                        coverImage: { medium: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx16498-7396M86M986M.jpg' },
-                        title: { english: 'Shingeki no Kyojin', romaji: 'Shingeki no Kyojin' },
-                        siteUrl: 'https://anilist.co/anime/16498/Shingeki-no-Kyojin/'
-                    }
-                },
-                {
-                    createdAt: Math.floor(Date.now() / 1000) - 259200,
-                    status: 'watched',
-                    progress: '26',
-                    media: {
-                        coverImage: { medium: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx21087-8v8v8v8v8v8v.jpg' },
-                        title: { english: 'One Punch Man', romaji: 'One Punch Man' },
-                        siteUrl: 'https://anilist.co/anime/21087/One-Punch-Man/'
-                    }
-                }
-            ];
-        }
-
-        document.querySelectorAll('.anilist .activity').forEach((a, i) => {
-            if (i >= activities.length) return;
-            a.href = activities[i].media.siteUrl;
-        });
-        document.querySelectorAll('.anilist .activity .image').forEach((el, i) => {
-            if (i >= activities.length) return;
-            el.style = `background-image: url(${imageProxy(activities[i].media.coverImage.medium)})`;
-        });
-        document.querySelectorAll('.anilist .activity .status').forEach((s, i) => {
-            if (i >= activities.length) return;
-            const raw = `${activities[i].status}${activities[i].progress ? ` ${activities[i].progress}` : ''}`;
-            s.textContent = raw.charAt(0).toUpperCase() + raw.slice(1);
-        });
-        document.querySelectorAll('.anilist .activity .title').forEach((t, i) => {
-            if (i >= activities.length) return;
-            t.textContent = activities[i].media.title.english || activities[i].media.title.romaji;
-        });
-        document.querySelectorAll('.anilist .activity time').forEach((t, i) => {
-            if (i >= activities.length) return;
-            const now = Math.floor(Date.now() / 1000);
-            const diff = now - activities[i].createdAt;
-            let textContent = 'just now';
-
-            for (const [unit, value] of TIME_UNIT) {
-                const amount = Math.floor(diff / value);
-                if (amount > 0) {
-                    textContent = `${amount} ${unit}${amount > 1 ? 's' : ''} ago`;
-                    break;
-                }
-            }
-
-            t.textContent = textContent;
-            t.setAttribute('datetime', new Date(activities[i].createdAt * 1000).toISOString());
-            t.title = new Date(activities[i].createdAt * 1000).toLocaleString();
-        });
+        activities = await loadAnilistActivities();
     } catch (e) {
         console.error('AniList error:', e);
+        activities = null;
     }
+
+    activityElements.forEach((el, i) => {
+        const a = activities?.[i];
+        if (!a) {
+            el.style.display = 'none';
+            return;
+        }
+
+        el.style.display = '';
+        el.href = a.siteUrl || 'https://anilist.co/user/PurpleHallos';
+
+        const image = el.querySelector('.image');
+        if (image) {
+            image.style.backgroundImage = a.coverUrl ? `url(${imageProxy(a.coverUrl)})` : '';
+        }
+
+        const status = el.querySelector('.status');
+        if (status) status.textContent = a.status || '';
+
+        const title = el.querySelector('.title');
+        if (title) title.textContent = a.title || '';
+
+        const time = el.querySelector('time');
+        if (time) {
+            time.textContent = a.time || '';
+            if (a.createdAt) {
+                time.setAttribute('datetime', new Date(a.createdAt * 1000).toISOString());
+                time.title = new Date(a.createdAt * 1000).toLocaleString();
+            }
+        }
+    });
 }();
 
 function createProgressRing(percent) {

@@ -1,9 +1,19 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { fetchGoodreadsActivities, getFallbackData } = require('./functions/lib/goodreads.cjs');
 
-const PORT = 3000;
+process.on('unhandledRejection', (reason, promise) => {
+    console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+process.on('uncaughtException', (err, origin) => {
+    console.error('Uncaught Exception:', err, 'origin:', origin);
+});
+
+const { fetchGoodreadsActivities, getFallbackData } = require('./functions/lib/goodreads.cjs');
+const { fetchAnilistActivities, getFallbackData: getAnilistFallback } = require('./functions/lib/anilist.cjs');
+
+const PORT = 3057;
 
 const MIME_TYPES = {
     '.html': 'text/html',
@@ -172,6 +182,16 @@ async function fetchBlogData() {
     }
 }
 
+async function fetchAnilistData() {
+    try {
+        console.log('Fetching AniList activities...');
+        return await fetchAnilistActivities(fetch);
+    } catch (error) {
+        console.error('AniList Fetch Error:', error);
+        return getAnilistFallback();
+    }
+}
+
 async function fetchGoodreadsData() {
     try {
         console.log('Fetching Goodreads RSS feeds...');
@@ -193,6 +213,17 @@ const server = http.createServer(async (req, res) => {
     if (req.url.startsWith('/fetchblog')) {
         const data = await fetchBlogData();
         res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify(data));
+        return;
+    }
+
+    if (req.url.startsWith('/fetchanilist')) {
+        const data = await fetchAnilistData();
+        res.writeHead(200, {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0'
+        });
         res.end(JSON.stringify(data));
         return;
     }

@@ -29,6 +29,7 @@ const MIME = {
     '.js': 'application/javascript',
     '.json': 'application/json',
     '.webp': 'image/webp',
+    '.avif': 'image/avif',
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
     '.png': 'image/png',
