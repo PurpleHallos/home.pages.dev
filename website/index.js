@@ -17,6 +17,32 @@ function timeAgo(unixSeconds) {
     return 'just now';
 }
 
+function shortAgo(unixSeconds) {
+    const diff = Math.floor(Date.now() / 1000) - unixSeconds;
+    const units = [['y', 31536000], ['mo', 2592000], ['w', 604800], ['d', 86400], ['h', 3600], ['m', 60]];
+    for (const [unit, value] of units) {
+        const amount = Math.floor(diff / value);
+        if (amount > 0) return `${amount}${unit} ago`;
+    }
+    return 'now';
+}
+
+// Poll an endpoint every `ms`, skip while the tab is hidden, refresh when it comes back.
+function poll(fn, onError, ms) {
+    let last = 0;
+    const run = () => {
+        last = Date.now();
+        fn().catch(onError);
+    };
+    run();
+    setInterval(() => {
+        if (!document.hidden) run();
+    }, ms);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && Date.now() - last > ms) run();
+    });
+}
+
 function hexToRgb(hex) {
     const num = parseInt(hex.replace('#', ''), 16);
     return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
@@ -38,6 +64,13 @@ function relativeLuminance(hex) {
     });
     return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
 }
+
+const obiResize = new ResizeObserver(entries => {
+    for (const entry of entries) {
+        const span = entry.target.querySelector('span');
+        if (span) span.style.width = `${entry.target.clientHeight}px`;
+    }
+});
 
 async function loadAnilist() {
     const query = `query ($userId: Int) {
@@ -114,6 +147,7 @@ async function loadAnilist() {
         }
 
         obiSpan.style.width = `${obiEl.clientHeight}px`;
+        obiResize.observe(obiEl);
         obiSpan.textContent = title;
         if (/completed/i.test(a.status)) {
             badgeEl.className = 'aa-badge tag';
@@ -125,7 +159,9 @@ async function loadAnilist() {
             badgeEl.className = 'aa-badge';
             badgeEl.textContent = '';
         }
-        el.querySelector('.aa-cover-time').textContent = timeAgo(a.createdAt);
+        const timeEl = el.querySelector('.aa-cover-time');
+        timeEl.textContent = shortAgo(a.createdAt);
+        timeEl.title = timeAgo(a.createdAt);
     });
 }
 
@@ -229,8 +265,7 @@ function hardcoverUnavailable() {
     emptyEl.textContent = '📖 Hardcover unavailable';
 }
 
-loadHardcover().catch(hardcoverUnavailable);
-setInterval(() => loadHardcover().catch(hardcoverUnavailable), 1000 * 60);
+poll(loadHardcover, hardcoverUnavailable, 1000 * 60);
 
 function ratingStars(rating) {
     if (rating == null) return '';
@@ -311,8 +346,7 @@ function letterboxdUnavailable() {
     emptyEl.textContent = '🎬 Letterboxd unavailable';
 }
 
-loadLetterboxd().catch(letterboxdUnavailable);
-setInterval(() => loadLetterboxd().catch(letterboxdUnavailable), 1000 * 60);
+poll(loadLetterboxd, letterboxdUnavailable, 1000 * 60);
 
 function absTimeAgo(unixMs) {
     const diffMin = Math.floor((Date.now() - unixMs) / (1000 * 60));
@@ -384,10 +418,12 @@ function renderAbsProgress() {
     updateWaveformFill(pct);
     updateChapterCaption(elapsed);
     document.getElementById('abs-elapsed').textContent = formatDuration(elapsed);
-    document.getElementById('abs-remaining').textContent = formatDuration(absState.duration);
+    document.getElementById('abs-remaining').textContent = `-${formatDuration(absState.duration - elapsed)}`;
 }
 
-setInterval(renderAbsProgress, 1000);
+setInterval(() => {
+    if (!document.hidden) renderAbsProgress();
+}, 1000);
 
 async function loadAudiobookshelf() {
     const data = await fetch('/audiobookshelf').then(r => r.json());
@@ -471,8 +507,7 @@ function absUnavailable() {
     absState = { listening: false };
 }
 
-loadAudiobookshelf().catch(absUnavailable);
-setInterval(() => loadAudiobookshelf().catch(absUnavailable), 1000 * 60);
+poll(loadAudiobookshelf, absUnavailable, 1000 * 60);
 
 async function loadSteam() {
     const data = await fetch('/steam').then(r => r.json());
@@ -540,8 +575,7 @@ function steamUnavailable() {
     document.getElementById('steam-game-info').style.display = 'none';
 }
 
-loadSteam().catch(steamUnavailable);
-setInterval(() => loadSteam().catch(steamUnavailable), 1000 * 60);
+poll(loadSteam, steamUnavailable, 1000 * 60);
 
 async function loadZzz() {
     const data = await fetch('/zzz').then(r => r.json());
@@ -583,5 +617,15 @@ function zzzUnavailable() {
     document.getElementById('zzz-empty').style.display = '';
 }
 
-loadZzz().catch(zzzUnavailable);
-setInterval(() => loadZzz().catch(zzzUnavailable), 1000 * 60 * 5);
+poll(loadZzz, zzzUnavailable, 1000 * 60 * 5);
+
+// Respect reduced motion: keep the poster frame instead of the looping background.
+const bgVideo = document.querySelector('.bg-video');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+function applyMotionPreference() {
+    if (!bgVideo) return;
+    if (reduceMotion.matches) bgVideo.pause();
+    else bgVideo.play().catch(() => {});
+}
+applyMotionPreference();
+reduceMotion.addEventListener('change', applyMotionPreference);
